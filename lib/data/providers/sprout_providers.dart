@@ -49,9 +49,15 @@ class ProfileNotifier extends Notifier<StudentProfile> {
     required DateTime startDate,
   }) async {
     final updated = state.copyWith(
-      name: name.trim().isEmpty ? state.name : name.trim(),
-      school: school.trim().isEmpty ? state.school : school.trim(),
-      company: company.trim().isEmpty ? state.company : company.trim(),
+      name: name.trim().isEmpty
+          ? (state.name.isEmpty ? 'OJT Student' : state.name)
+          : name.trim(),
+      school: school.trim().isEmpty
+          ? (state.school.isEmpty ? 'My University' : state.school)
+          : school.trim(),
+      company: company.trim().isEmpty
+          ? (state.company.isEmpty ? 'My Host Company' : state.company)
+          : company.trim(),
       requiredHours: requiredHours,
       startDate: startDate,
       hasCompletedOnboarding: true,
@@ -122,10 +128,12 @@ class ProfileNotifier extends Notifier<StudentProfile> {
     await updateProfile(updated);
   }
 
-  Future<void> resetDemoData() async {
+  /// Wipes all saved data so the student can start completely fresh.
+  Future<void> resetAllData() async {
     final repo = ref.read(sproutRepositoryProvider);
-    await repo.seedDemoData(markOnboardingComplete: true);
+    await repo.clearAllData();
     state = repo.loadProfile();
+    ref.read(navIndexProvider.notifier).setIndex(0);
     ref.invalidate(logsProvider);
     ref.invalidate(requirementsProvider);
     ref.invalidate(companiesProvider);

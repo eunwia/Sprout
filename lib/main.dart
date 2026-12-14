@@ -42,6 +42,12 @@ class _SproutAppState extends ConsumerState<SproutApp> {
     final darkMode = ref.watch(profileProvider.select((p) => p.darkMode));
     final accentId =
         ref.watch(profileProvider.select((p) => p.equippedAccentId));
+    final hasCompletedOnboarding =
+        ref.watch(profileProvider.select((p) => p.hasCompletedOnboarding));
+
+    final effectiveStage = _stage == _AppStage.splash
+        ? _AppStage.splash
+        : (hasCompletedOnboarding ? _AppStage.home : _AppStage.onboarding);
 
     return MaterialApp(
       title: 'Sprout — OJT Companion',
@@ -50,13 +56,11 @@ class _SproutAppState extends ConsumerState<SproutApp> {
       darkTheme: AppTheme.darkThemeFor(accentId),
       themeMode: darkMode ? ThemeMode.dark : ThemeMode.light,
       themeAnimationDuration: Duration.zero,
-      home: switch (_stage) {
+      home: switch (effectiveStage) {
         _AppStage.splash => SplashScreen(
-            onComplete: (hasCompletedOnboarding) {
+            onComplete: (completed) {
               setState(() {
-                _stage = hasCompletedOnboarding
-                    ? _AppStage.home
-                    : _AppStage.onboarding;
+                _stage = completed ? _AppStage.home : _AppStage.onboarding;
               });
             },
           ),

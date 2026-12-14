@@ -376,21 +376,21 @@ class ProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           ChunkyButton(
-            label: 'RESET DEMO DATA',
-            icon: Icons.refresh_rounded,
+            label: 'RESET ALL DATA',
+            icon: Icons.delete_sweep_rounded,
             variant: ChunkyButtonVariant.outline,
             onPressed: () async {
               final ok = await showSproutConfirmDialog(
                 context: context,
-                title: 'Reset demo data?',
+                title: 'Reset all data?',
                 message:
-                    'This restores the sample OJT logs, requirements, and company list.',
-                confirmLabel: 'RESET DATA',
+                    'This permanently clears your profile, OJT logs, requirements, companies, and shop unlocks so you can start fresh.',
+                confirmLabel: 'RESET ALL',
                 cancelLabel: 'KEEP MINE',
                 confirmVariant: ChunkyButtonVariant.danger,
               );
               if (ok) {
-                await ref.read(profileProvider.notifier).resetDemoData();
+                await ref.read(profileProvider.notifier).resetAllData();
               }
             },
           ),
