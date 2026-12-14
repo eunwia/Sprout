@@ -640,12 +640,12 @@ class _WindingPathNode extends StatelessWidget {
               ),
               if (status == _NodeStatus.current)
                 Positioned(
-                  right: horizontalOffset > 0 ? 84 : null,
-                  left: horizontalOffset <= 0 ? 84 : null,
+                  right: horizontalOffset > 0 ? 96 : null,
+                  left: horizontalOffset <= 0 ? 96 : null,
                   child: Image.asset(
                     AppAssets.intyWorkstation,
-                    width: 68,
-                    height: 68,
+                    width: 96,
+                    height: 96,
                     fit: BoxFit.contain,
                   )
                       .animate(onPlay: (c) => c.repeat(reverse: true))
