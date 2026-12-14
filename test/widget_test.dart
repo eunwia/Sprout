@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sprout/core/theme.dart';
 import 'package:sprout/core/utils.dart';
+import 'package:sprout/features/path/background/path_background.dart';
 import 'package:sprout/shared/chunky_button.dart';
 import 'package:sprout/shared/streak_chip.dart';
 import 'package:sprout/shared/xp_chip.dart';
@@ -50,5 +51,61 @@ void main() {
     await tester.tap(find.text('CLOCK IN'));
     await tester.pumpAndSettle();
     expect(tapped, isTrue);
+  });
+
+  testWidgets('PathBackground paints cleanly in light, dark, and reduced motion',
+      (tester) async {
+    final scrollController = ScrollController();
+    addTearDown(scrollController.dispose);
+
+    // Light theme with animations enabled
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            controller: scrollController,
+            child: SizedBox(
+              width: 390,
+              height: 1600,
+              child: PathBackground(
+                scrollController: scrollController,
+                totalWeeks: 12,
+                completedWeeks: 4,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(PathBackground), findsOneWidget);
+
+    // Scroll down to exercise parallax & zone culling
+    scrollController.jumpTo(500);
+    await tester.pump(const Duration(milliseconds: 200));
+
+    // Dark theme with reduced motion enabled
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: Scaffold(
+            body: SizedBox(
+              width: 390,
+              height: 1600,
+              child: PathBackground(
+                scrollController: scrollController,
+                totalWeeks: 12,
+                completedWeeks: 12,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(PathBackground), findsOneWidget);
   });
 }

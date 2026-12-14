@@ -11,6 +11,7 @@ import 'package:sprout/core/utils.dart';
 import 'package:sprout/data/models/ojt_log.dart';
 import 'package:sprout/data/providers/sprout_providers.dart';
 import 'package:sprout/features/milestones/milestone_modal.dart';
+import 'package:sprout/features/path/background/path_background.dart';
 import 'package:sprout/shared/chunky_button.dart';
 import 'package:sprout/shared/chunky_card.dart';
 import 'package:sprout/shared/mascot_bubble.dart';
@@ -19,7 +20,7 @@ import 'package:sprout/shared/xp_chip.dart';
 
 /// Duolingo-style Home / Path screen displaying a winding vertical path of
 /// weekly OJT nodes, progress ring, streak, XP, and hours logged.
-class PathScreen extends ConsumerWidget {
+class PathScreen extends ConsumerStatefulWidget {
   const PathScreen({
     super.key,
     required this.onOpenHelpTips,
@@ -28,7 +29,20 @@ class PathScreen extends ConsumerWidget {
   final VoidCallback onOpenHelpTips;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PathScreen> createState() => _PathScreenState();
+}
+
+class _PathScreenState extends ConsumerState<PathScreen> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
     final logs = ref.watch(logsProvider);
     final totalHours = ref.watch(totalHoursProvider);
@@ -58,6 +72,7 @@ class PathScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: CustomScrollView(
+          controller: _scrollController,
           slivers: [
             // Sticky gamified top stats bar
             SliverAppBar(
@@ -107,7 +122,7 @@ class PathScreen extends ConsumerWidget {
                   ),
                   const Spacer(),
                   IconButton(
-                    onPressed: onOpenHelpTips,
+                    onPressed: widget.onOpenHelpTips,
                     tooltip: 'Inty\'s Tips & Help',
                     icon: const Icon(
                       Icons.lightbulb_rounded,
@@ -216,79 +231,96 @@ class PathScreen extends ConsumerWidget {
               ),
             ),
 
-            // Winding Duolingo-style path of weekly nodes
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
-              sliver: SliverList.builder(
-                itemCount: totalWeeks + 1, // +1 for final graduation trophy
-                itemBuilder: (context, index) {
-                  final isFinalTrophy = index == totalWeeks;
-                  final status = isFinalTrophy
-                      ? (progress >= 1.0
-                          ? _NodeStatus.completed
-                          : _NodeStatus.locked)
-                      : (index < completedWeeks
-                          ? _NodeStatus.completed
-                          : (index == currentWeekIndex
-                              ? _NodeStatus.current
-                              : _NodeStatus.locked));
+            // Winding Duolingo-style path of weekly nodes with 2D illustrated
+            // office/OJT landscape behind it in the same scroll view.
+            SliverToBoxAdapter(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: PathBackground(
+                      scrollController: _scrollController,
+                      totalWeeks: totalWeeks,
+                      completedWeeks: completedWeeks,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+                    child: Column(
+                      children: List.generate(
+                        totalWeeks + 1, // +1 for final graduation trophy
+                        (index) {
+                          final isFinalTrophy = index == totalWeeks;
+                          final status = isFinalTrophy
+                              ? (progress >= 1.0
+                                  ? _NodeStatus.completed
+                                  : _NodeStatus.locked)
+                              : (index < completedWeeks
+                                  ? _NodeStatus.completed
+                                  : (index == currentWeekIndex
+                                      ? _NodeStatus.current
+                                      : _NodeStatus.locked));
 
-                  // Gentle winding horizontal offset (-1.0 to +1.0)
-                  final wave = sin(index * 1.05);
-                  final horizontalOffset = wave * 76.0;
-                  final weekLogs =
-                      isFinalTrophy ? const <OjtLog>[] : (logsByWeek[index] ?? const <OjtLog>[]);
-                  final weekHours = weekLogs.fold<double>(
-                    0.0,
-                    (sum, l) => sum + l.hoursLogged,
-                  );
-
-                  return _WindingPathNode(
-                    index: index,
-                    isFinalTrophy: isFinalTrophy,
-                    status: status,
-                    horizontalOffset: horizontalOffset,
-                    weekHours: weekHours,
-                    showConnectorBelow: index < totalWeeks,
-                    onTap: () {
-                      HapticFeedback.mediumImpact();
-                      if (isFinalTrophy) {
-                        if (progress >= 1.0) {
-                          showMilestoneModal(
-                            context,
-                            title: 'OJT Completed!',
-                            subtitle:
-                                'You finished all ${profile.requiredHours.toInt()} hours at ${profile.company}!',
-                            xpGained: 250,
-                            badgeLabel: 'Completed OJT',
+                          // Gentle winding horizontal offset (-1.0 to +1.0)
+                          final wave = sin(index * 1.05);
+                          final horizontalOffset = wave * 76.0;
+                          final weekLogs = isFinalTrophy
+                              ? const <OjtLog>[]
+                              : (logsByWeek[index] ?? const <OjtLog>[]);
+                          final weekHours = weekLogs.fold<double>(
+                            0.0,
+                            (sum, l) => sum + l.hoursLogged,
                           );
-                        } else {
-                          _showLockedSnack(
-                            context,
-                            'Finish all ${profile.requiredHours.toInt()}h to unlock the Graduation Trophy!',
+
+                          return _WindingPathNode(
+                            index: index,
+                            isFinalTrophy: isFinalTrophy,
+                            status: status,
+                            horizontalOffset: horizontalOffset,
+                            weekHours: weekHours,
+                            showConnectorBelow: index < totalWeeks,
+                            onTap: () {
+                              HapticFeedback.mediumImpact();
+                              if (isFinalTrophy) {
+                                if (progress >= 1.0) {
+                                  showMilestoneModal(
+                                    context,
+                                    title: 'OJT Completed!',
+                                    subtitle:
+                                        'You finished all ${profile.requiredHours.toInt()} hours at ${profile.company}!',
+                                    xpGained: 250,
+                                    badgeLabel: 'Completed OJT',
+                                  );
+                                } else {
+                                  _showLockedSnack(
+                                    context,
+                                    'Finish all ${profile.requiredHours.toInt()}h to unlock the Graduation Trophy!',
+                                  );
+                                }
+                                return;
+                              }
+
+                              if (status == _NodeStatus.locked) {
+                                _showLockedSnack(
+                                  context,
+                                  'Keep logging hours to unlock Week ${index + 1}!',
+                                );
+                                return;
+                              }
+
+                              _showWeekLogsSheet(
+                                context,
+                                ref,
+                                weekNumber: index + 1,
+                                logs: weekLogs,
+                                weekHours: weekHours,
+                              );
+                            },
                           );
-                        }
-                        return;
-                      }
-
-                      if (status == _NodeStatus.locked) {
-                        _showLockedSnack(
-                          context,
-                          'Keep logging hours to unlock Week ${index + 1}!',
-                        );
-                        return;
-                      }
-
-                      _showWeekLogsSheet(
-                        context,
-                        ref,
-                        weekNumber: index + 1,
-                        logs: weekLogs,
-                        weekHours: weekHours,
-                      );
-                    },
-                  );
-                },
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
