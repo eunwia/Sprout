@@ -1,23 +1,20 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sprout/core/theme.dart';
+import 'package:sprout/data/providers/sprout_providers.dart';
 import 'package:sprout/features/clock/clock_section.dart';
 import 'package:sprout/features/journal/journal_section.dart';
 
 /// Combined Log tab hosting Clock In/Out and Daily Journal behind a chunky
 /// Duolingo-style toggle switch.
-class LogScreen extends StatefulWidget {
+class LogScreen extends ConsumerWidget {
   const LogScreen({super.key});
 
   @override
-  State<LogScreen> createState() => _LogScreenState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final modeIndex = ref.watch(logModeIndexProvider);
 
-class _LogScreenState extends State<LogScreen> {
-  int _modeIndex = 0; // 0 = Clock In/Out, 1 = Daily Journal
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Log Activity'),
@@ -39,10 +36,10 @@ class _LogScreenState extends State<LogScreen> {
                     child: _ModeTab(
                       label: 'Clock In / Out',
                       icon: Icons.timer_rounded,
-                      selected: _modeIndex == 0,
+                      selected: modeIndex == 0,
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        setState(() => _modeIndex = 0);
+                        ref.read(logModeIndexProvider.notifier).setIndex(0);
                       },
                     ),
                   ),
@@ -51,10 +48,10 @@ class _LogScreenState extends State<LogScreen> {
                     child: _ModeTab(
                       label: 'Daily Journal',
                       icon: Icons.edit_note_rounded,
-                      selected: _modeIndex == 1,
+                      selected: modeIndex == 1,
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        setState(() => _modeIndex = 1);
+                        ref.read(logModeIndexProvider.notifier).setIndex(1);
                       },
                     ),
                   ),
@@ -64,7 +61,7 @@ class _LogScreenState extends State<LogScreen> {
           ),
           Expanded(
             child: IndexedStack(
-              index: _modeIndex,
+              index: modeIndex,
               children: const [
                 ClockSection(),
                 JournalSection(),

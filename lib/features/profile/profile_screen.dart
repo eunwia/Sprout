@@ -346,6 +346,33 @@ class ProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           ChunkyCard(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              ref.read(profileProvider.notifier).replayTour();
+            },
+            child: Row(
+              children: [
+                Image.asset(AppAssets.intyStandStill, width: 44, height: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Replay App Tour',
+                          style: Theme.of(context).textTheme.titleMedium),
+                      Text(
+                        'Let Inty walk you through every feature again',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          ChunkyCard(
             child: Row(
               children: [
                 const Icon(Icons.dark_mode_rounded, color: AppColors.purple),

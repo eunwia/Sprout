@@ -11,6 +11,7 @@ class StudentProfile {
     this.course = '',
     this.studentId = '2023-01482',
     this.hasCompletedOnboarding = false,
+    this.hasCompletedTour = false,
     this.darkMode = false,
     this.seenBadges = const [],
     this.bonusXp = 0,
@@ -30,6 +31,7 @@ class StudentProfile {
   final String course;
   final String studentId;
   final bool hasCompletedOnboarding;
+  final bool hasCompletedTour;
   final bool darkMode;
   final List<String> seenBadges;
   final int bonusXp;
@@ -59,6 +61,7 @@ class StudentProfile {
     String? course,
     String? studentId,
     bool? hasCompletedOnboarding,
+    bool? hasCompletedTour,
     bool? darkMode,
     List<String>? seenBadges,
     int? bonusXp,
@@ -79,6 +82,7 @@ class StudentProfile {
       studentId: studentId ?? this.studentId,
       hasCompletedOnboarding:
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
+      hasCompletedTour: hasCompletedTour ?? this.hasCompletedTour,
       darkMode: darkMode ?? this.darkMode,
       seenBadges: seenBadges ?? this.seenBadges,
       bonusXp: bonusXp ?? this.bonusXp,
@@ -100,6 +104,7 @@ class StudentProfile {
         'course': course,
         'studentId': studentId,
         'hasCompletedOnboarding': hasCompletedOnboarding,
+        'hasCompletedTour': hasCompletedTour,
         'darkMode': darkMode,
         'seenBadges': seenBadges,
         'bonusXp': bonusXp,
@@ -122,6 +127,7 @@ class StudentProfile {
       course: (map['course'] as String?) ?? '',
       studentId: (map['studentId'] as String?) ?? '2023-01482',
       hasCompletedOnboarding: (map['hasCompletedOnboarding'] as bool?) ?? false,
+      hasCompletedTour: (map['hasCompletedTour'] as bool?) ?? false,
       darkMode: (map['darkMode'] as bool?) ?? false,
       seenBadges: ((map['seenBadges'] as List?) ?? const [])
           .map((e) => e.toString())

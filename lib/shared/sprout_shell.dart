@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sprout/core/theme.dart';
 import 'package:sprout/data/providers/sprout_providers.dart';
 import 'package:sprout/features/journal/log_screen.dart';
+import 'package:sprout/features/onboarding/inty_tour_overlay.dart';
 import 'package:sprout/features/path/path_screen.dart';
 import 'package:sprout/features/profile/help_tips_screen.dart';
 import 'package:sprout/features/profile/profile_screen.dart';
@@ -16,6 +17,8 @@ class SproutShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = ref.watch(navIndexProvider);
+    final showTour =
+        !ref.watch(profileProvider.select((p) => p.hasCompletedTour));
 
     final pages = <Widget>[
       PathScreen(
@@ -32,59 +35,64 @@ class SproutShell extends ConsumerWidget {
       const ProfileScreen(),
     ];
 
-    return Scaffold(
-      body: IndexedStack(
-        index: currentIndex,
-        children: [
-          for (var i = 0; i < pages.length; i++)
-            TickerMode(
-              enabled: currentIndex == i,
-              child: pages[i],
+    return Stack(
+      children: [
+        Scaffold(
+          body: IndexedStack(
+            index: currentIndex,
+            children: [
+              for (var i = 0; i < pages.length; i++)
+                TickerMode(
+                  enabled: currentIndex == i,
+                  child: pages[i],
+                ),
+            ],
+          ),
+          bottomNavigationBar: Container(
+            decoration: BoxDecoration(
+              color: context.cardSurface,
+              border: Border(
+                top: BorderSide(color: context.cardBorder, width: 2),
+              ),
             ),
-        ],
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: context.cardSurface,
-          border: Border(
-            top: BorderSide(color: context.cardBorder, width: 2),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                child: Row(
+                  children: [
+                    _NavItem(
+                      icon: Icons.route_rounded,
+                      label: 'Path',
+                      selected: currentIndex == 0,
+                      onTap: () => _selectTab(ref, 0),
+                    ),
+                    _NavItem(
+                      icon: Icons.timer_rounded,
+                      label: 'Log',
+                      selected: currentIndex == 1,
+                      onTap: () => _selectTab(ref, 1),
+                    ),
+                    _NavItem(
+                      icon: Icons.assignment_turned_in_rounded,
+                      label: 'Requirements',
+                      selected: currentIndex == 2,
+                      onTap: () => _selectTab(ref, 2),
+                    ),
+                    _NavItem(
+                      icon: Icons.badge_rounded,
+                      label: 'Profile',
+                      selected: currentIndex == 3,
+                      onTap: () => _selectTab(ref, 3),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Row(
-              children: [
-                _NavItem(
-                  icon: Icons.route_rounded,
-                  label: 'Path',
-                  selected: currentIndex == 0,
-                  onTap: () => _selectTab(ref, 0),
-                ),
-                _NavItem(
-                  icon: Icons.timer_rounded,
-                  label: 'Log',
-                  selected: currentIndex == 1,
-                  onTap: () => _selectTab(ref, 1),
-                ),
-                _NavItem(
-                  icon: Icons.assignment_turned_in_rounded,
-                  label: 'Requirements',
-                  selected: currentIndex == 2,
-                  onTap: () => _selectTab(ref, 2),
-                ),
-                _NavItem(
-                  icon: Icons.badge_rounded,
-                  label: 'Profile',
-                  selected: currentIndex == 3,
-                  onTap: () => _selectTab(ref, 3),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+        if (showTour) const IntyTourOverlay(),
+      ],
     );
   }
 

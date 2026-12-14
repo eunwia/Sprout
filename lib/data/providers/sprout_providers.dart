@@ -69,6 +69,15 @@ class ProfileNotifier extends Notifier<StudentProfile> {
     await updateProfile(state.copyWith(darkMode: enabled));
   }
 
+  Future<void> completeTour() async {
+    await updateProfile(state.copyWith(hasCompletedTour: true));
+  }
+
+  Future<void> replayTour() async {
+    ref.read(navIndexProvider.notifier).setIndex(0);
+    await updateProfile(state.copyWith(hasCompletedTour: false));
+  }
+
   Future<void> markBadgesSeen(List<String> badgeIds) async {
     final merged = {...state.seenBadges, ...badgeIds}.toList();
     await updateProfile(state.copyWith(seenBadges: merged));
@@ -266,6 +275,19 @@ class NavIndexNotifier extends Notifier<int> {
 
 final navIndexProvider = NotifierProvider<NavIndexNotifier, int>(
   NavIndexNotifier.new,
+);
+
+// --- Log Mode (0 = Clock In/Out, 1 = Daily Journal) ---
+
+class LogModeIndexNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void setIndex(int index) => state = index;
+}
+
+final logModeIndexProvider = NotifierProvider<LogModeIndexNotifier, int>(
+  LogModeIndexNotifier.new,
 );
 
 // --- Derived Gamification Providers ---
