@@ -166,9 +166,9 @@ class _ChunkyButtonState extends State<ChunkyButton> {
     }
 
     return switch (widget.variant) {
-      ChunkyButtonVariant.primary => const _ButtonPalette(
-          bg: AppColors.primary,
-          shadow: AppColors.primaryShadow,
+      ChunkyButtonVariant.primary => _ButtonPalette(
+          bg: context.accent,
+          shadow: context.accentShadow,
           fg: Colors.white,
         ),
       ChunkyButtonVariant.amber => const _ButtonPalette(

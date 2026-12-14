@@ -8,6 +8,7 @@ abstract final class AppConstants {
   static const int xpPerDocumentSubmitted = 20;
   static const int xpPerDocumentApproved = 50;
   static const int xpMinimumClockOut = 10;
+  static const int xpPerLeafCoin = 5;
 
   // Hive box names
   static const String settingsBox = 'sprout_settings';

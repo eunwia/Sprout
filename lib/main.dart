@@ -40,12 +40,14 @@ class _SproutAppState extends ConsumerState<SproutApp> {
   @override
   Widget build(BuildContext context) {
     final darkMode = ref.watch(profileProvider.select((p) => p.darkMode));
+    final accentId =
+        ref.watch(profileProvider.select((p) => p.equippedAccentId));
 
     return MaterialApp(
       title: 'Sprout — OJT Companion',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      theme: AppTheme.lightThemeFor(accentId),
+      darkTheme: AppTheme.darkThemeFor(accentId),
       themeMode: darkMode ? ThemeMode.dark : ThemeMode.light,
       themeAnimationDuration: Duration.zero,
       home: switch (_stage) {

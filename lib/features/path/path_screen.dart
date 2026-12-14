@@ -7,12 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 import 'package:sprout/core/app_assets.dart';
 import 'package:sprout/core/constants.dart';
+import 'package:sprout/core/shop_catalog.dart';
 import 'package:sprout/core/theme.dart';
 import 'package:sprout/core/utils.dart';
 import 'package:sprout/data/models/ojt_log.dart';
 import 'package:sprout/data/providers/sprout_providers.dart';
 import 'package:sprout/features/milestones/milestone_modal.dart';
 import 'package:sprout/features/path/background/path_background.dart';
+import 'package:sprout/features/shop/shop_screen.dart';
 import 'package:sprout/shared/chunky_button.dart';
 import 'package:sprout/shared/chunky_card.dart';
 import 'package:sprout/shared/mascot_bubble.dart';
@@ -85,7 +87,17 @@ class _PathScreenState extends ConsumerState<PathScreen> {
                 children: [
                   StreakChip(days: streak, compact: true),
                   const SizedBox(width: 8),
-                  XpChip(xp: totalXp, compact: true),
+                  GestureDetector(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ShopScreen(),
+                        ),
+                      );
+                    },
+                    child: XpChip(xp: totalXp, compact: true),
+                  ),
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -94,17 +106,17 @@ class _PathScreenState extends ConsumerState<PathScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: context.isDark
-                          ? AppColors.primary.withValues(alpha: 0.2)
-                          : AppColors.primarySoft,
+                          ? context.accent.withValues(alpha: 0.2)
+                          : context.accentSoft,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.primary, width: 2),
+                      border: Border.all(color: context.accent, width: 2),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.schedule_rounded,
-                          color: AppColors.primaryShadow,
+                          color: context.accentShadow,
                           size: 17,
                         ),
                         const SizedBox(width: 4),
@@ -112,8 +124,8 @@ class _PathScreenState extends ConsumerState<PathScreen> {
                           '${AppUtils.formatHours(totalHours)}/${profile.requiredHours.toInt()}h',
                           style: TextStyle(
                             color: context.isDark
-                                ? AppColors.leafAccent
-                                : AppColors.primaryShadow,
+                                ? context.accentLight
+                                : context.accentShadow,
                             fontWeight: FontWeight.w900,
                             fontSize: 13,
                           ),
@@ -213,6 +225,9 @@ class _PathScreenState extends ConsumerState<PathScreen> {
                                 horizontalOffset: horizontalOffset,
                                 weekHours: weekHours,
                                 showConnectorBelow: index < totalWeeks,
+                                mascotAsset: ShopCatalog.mascotAssetFor(
+                                  profile.equippedMascotId,
+                                ),
                                 onTap: () {
                                   HapticFeedback.mediumImpact();
                                   if (isFinalTrophy) {
@@ -469,6 +484,7 @@ class _WindingPathNode extends StatelessWidget {
     required this.horizontalOffset,
     required this.weekHours,
     required this.showConnectorBelow,
+    required this.mascotAsset,
     required this.onTap,
   });
 
@@ -478,19 +494,20 @@ class _WindingPathNode extends StatelessWidget {
   final double horizontalOffset;
   final double weekHours;
   final bool showConnectorBelow;
+  final String mascotAsset;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final bgColor = switch (status) {
-      _NodeStatus.completed => AppColors.primary,
-      _NodeStatus.current => AppColors.primary,
+      _NodeStatus.completed => context.accent,
+      _NodeStatus.current => context.accent,
       _NodeStatus.locked =>
         context.isDark ? AppColors.darkBorder : AppColors.locked,
     };
     final shadowColor = switch (status) {
-      _NodeStatus.completed => AppColors.primaryShadow,
-      _NodeStatus.current => AppColors.primaryShadow,
+      _NodeStatus.completed => context.accentShadow,
+      _NodeStatus.current => context.accentShadow,
       _NodeStatus.locked =>
         context.isDark ? const Color(0xFF1F303A) : AppColors.lockedShadow,
     };
@@ -518,12 +535,12 @@ class _WindingPathNode extends StatelessWidget {
               decoration: BoxDecoration(
                 color: context.cardSurface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.primary, width: 2),
+                border: Border.all(color: context.accent, width: 2),
               ),
-              child: const Text(
+              child: Text(
                 'CURRENT',
                 style: TextStyle(
-                  color: AppColors.primary,
+                  color: context.accent,
                   fontWeight: FontWeight.w900,
                   fontSize: 11,
                   letterSpacing: 0.8,
@@ -543,7 +560,7 @@ class _WindingPathNode extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: AppColors.leafAccent,
+                      color: context.accentLight,
                       width: 4,
                     ),
                   ),
@@ -579,7 +596,7 @@ class _WindingPathNode extends StatelessWidget {
                   right: horizontalOffset > 0 ? 96 : null,
                   left: horizontalOffset <= 0 ? 96 : null,
                   child: Image.asset(
-                    AppAssets.intyWorkstation,
+                    mascotAsset,
                     width: 96,
                     height: 96,
                     fit: BoxFit.contain,
@@ -603,7 +620,7 @@ class _WindingPathNode extends StatelessWidget {
             Text(
               '${AppUtils.formatHours(weekHours)} done',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.primary,
+                    color: context.accent,
                     fontWeight: FontWeight.w800,
                   ),
             ),
@@ -624,7 +641,7 @@ class _WindingPathNode extends StatelessWidget {
             margin: const EdgeInsets.symmetric(vertical: 4),
             decoration: BoxDecoration(
               color: status == _NodeStatus.completed
-                  ? AppColors.leafAccent
+                  ? context.accentLight
                   : context.cardBorder,
               borderRadius: BorderRadius.circular(4),
             ),
@@ -662,10 +679,10 @@ class _OjtHeroBanner extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: AppColors.primaryShadow,
-            offset: Offset(0, 5),
+            color: context.accentShadow,
+            offset: const Offset(0, 5),
             blurRadius: 0,
           ),
         ],
@@ -674,18 +691,18 @@ class _OjtHeroBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         child: Container(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFF6AE00E),
-                AppColors.primary,
-                Color(0xFF49B502),
+                context.accentLight,
+                context.accent,
+                context.accentShadow,
               ],
             ),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: AppColors.primaryShadow,
+              color: context.accentShadow,
               width: 2.5,
             ),
           ),

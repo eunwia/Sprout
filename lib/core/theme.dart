@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:sprout/core/shop_catalog.dart';
 
 /// Duolingo-inspired color tokens for Sprout.
 abstract final class AppColors {
@@ -47,19 +48,82 @@ abstract final class AppColors {
   static const Color purpleSoft = Color(0xFFF5E8FF);
 }
 
+/// ThemeExtension carrying the active unlockable accent palette.
+class SproutAccentTheme extends ThemeExtension<SproutAccentTheme> {
+  const SproutAccentTheme({
+    required this.primary,
+    required this.shadow,
+    required this.soft,
+    required this.light,
+  });
+
+  factory SproutAccentTheme.fromPalette(AccentPaletteData data) =>
+      SproutAccentTheme(
+        primary: data.primary,
+        shadow: data.shadow,
+        soft: data.soft,
+        light: data.light,
+      );
+
+  final Color primary;
+  final Color shadow;
+  final Color soft;
+  final Color light;
+
+  @override
+  SproutAccentTheme copyWith({
+    Color? primary,
+    Color? shadow,
+    Color? soft,
+    Color? light,
+  }) {
+    return SproutAccentTheme(
+      primary: primary ?? this.primary,
+      shadow: shadow ?? this.shadow,
+      soft: soft ?? this.soft,
+      light: light ?? this.light,
+    );
+  }
+
+  @override
+  SproutAccentTheme lerp(ThemeExtension<SproutAccentTheme>? other, double t) {
+    if (other is! SproutAccentTheme) return this;
+    return SproutAccentTheme(
+      primary: Color.lerp(primary, other.primary, t) ?? primary,
+      shadow: Color.lerp(shadow, other.shadow, t) ?? shadow,
+      soft: Color.lerp(soft, other.soft, t) ?? soft,
+      light: Color.lerp(light, other.light, t) ?? light,
+    );
+  }
+}
+
 /// Light and dark Material 3 themes styled with Nunito and chunky geometry.
 abstract final class AppTheme {
-  static final ThemeData lightTheme = _buildLightTheme();
-  static final ThemeData darkTheme = _buildDarkTheme();
+  static final Map<String, ThemeData> _lightCache = {};
+  static final Map<String, ThemeData> _darkCache = {};
 
-  static ThemeData _buildLightTheme() {
+  static ThemeData get lightTheme => lightThemeFor(ShopCatalog.defaultAccentId);
+  static ThemeData get darkTheme => darkThemeFor(ShopCatalog.defaultAccentId);
+
+  static ThemeData lightThemeFor(String accentId) => _lightCache.putIfAbsent(
+        accentId,
+        () => _buildLightTheme(ShopCatalog.accentFor(accentId)),
+      );
+
+  static ThemeData darkThemeFor(String accentId) => _darkCache.putIfAbsent(
+        accentId,
+        () => _buildDarkTheme(ShopCatalog.accentFor(accentId)),
+      );
+
+  static ThemeData _buildLightTheme(AccentPaletteData accent) {
     final baseText = GoogleFonts.nunitoTextTheme();
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       scaffoldBackgroundColor: AppColors.cream,
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.primary,
+      extensions: [SproutAccentTheme.fromPalette(accent)],
+      colorScheme: ColorScheme.light(
+        primary: accent.primary,
         onPrimary: Colors.white,
         secondary: AppColors.amber,
         onSecondary: AppColors.textPrimary,
@@ -92,6 +156,7 @@ abstract final class AppTheme {
         borderColor: AppColors.border,
         textColor: AppColors.textPrimary,
         hintColor: AppColors.textSecondary,
+        focusColor: accent.primary,
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.border,
@@ -100,14 +165,15 @@ abstract final class AppTheme {
     );
   }
 
-  static ThemeData _buildDarkTheme() {
+  static ThemeData _buildDarkTheme(AccentPaletteData accent) {
     final baseText = GoogleFonts.nunitoTextTheme(ThemeData.dark().textTheme);
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.darkBackground,
-      colorScheme: const ColorScheme.dark(
-        primary: AppColors.primary,
+      extensions: [SproutAccentTheme.fromPalette(accent)],
+      colorScheme: ColorScheme.dark(
+        primary: accent.primary,
         onPrimary: Colors.white,
         secondary: AppColors.amber,
         onSecondary: AppColors.textPrimary,
@@ -140,6 +206,7 @@ abstract final class AppTheme {
         borderColor: AppColors.darkBorder,
         textColor: AppColors.darkTextPrimary,
         hintColor: AppColors.darkTextSecondary,
+        focusColor: accent.primary,
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.darkBorder,
@@ -204,6 +271,7 @@ abstract final class AppTheme {
     required Color borderColor,
     required Color textColor,
     required Color hintColor,
+    required Color focusColor,
   }) {
     final radius = BorderRadius.circular(16);
     return InputDecorationTheme(
@@ -224,7 +292,7 @@ abstract final class AppTheme {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: radius,
-        borderSide: const BorderSide(color: AppColors.primary, width: 2.5),
+        borderSide: BorderSide(color: focusColor, width: 2.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: radius,
@@ -238,11 +306,25 @@ abstract final class AppTheme {
   }
 }
 
-/// Convenience extension for accessing theme-aware border/surface colors.
+/// Convenience extension for accessing theme-aware border/surface/accent colors.
 extension SproutThemeExt on BuildContext {
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   Color get cardSurface => isDark ? AppColors.darkSurface : AppColors.surface;
   Color get cardBorder => isDark ? AppColors.darkBorder : AppColors.border;
   Color get mutedText =>
       isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+
+  SproutAccentTheme get _accentTheme =>
+      Theme.of(this).extension<SproutAccentTheme>() ??
+      const SproutAccentTheme(
+        primary: AppColors.primary,
+        shadow: AppColors.primaryShadow,
+        soft: AppColors.primarySoft,
+        light: AppColors.leafAccent,
+      );
+
+  Color get accent => _accentTheme.primary;
+  Color get accentShadow => _accentTheme.shadow;
+  Color get accentSoft => _accentTheme.soft;
+  Color get accentLight => _accentTheme.light;
 }

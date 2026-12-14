@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sprout/core/constants.dart';
+import 'package:sprout/core/shop_catalog.dart';
 import 'package:sprout/core/utils.dart';
 import 'package:sprout/data/models/company_contact.dart';
 import 'package:sprout/data/models/ojt_log.dart';
@@ -65,6 +66,60 @@ class ProfileNotifier extends Notifier<StudentProfile> {
   Future<void> markBadgesSeen(List<String> badgeIds) async {
     final merged = {...state.seenBadges, ...badgeIds}.toList();
     await updateProfile(state.copyWith(seenBadges: merged));
+  }
+
+  /// Purchases a shop item using available Leaf Coins without lowering XP/Rank.
+  /// Returns `true` if the purchase succeeded.
+  Future<bool> purchaseShopItem(ShopItem item, int availableCoins) async {
+    if (availableCoins < item.cost) return false;
+
+    if (item.category == ShopCategory.powerUp) {
+      if (state.streakFreezes >= ShopCatalog.maxStreakFreezes) return false;
+      await updateProfile(
+        state.copyWith(
+          spentCoins: state.spentCoins + item.cost,
+          streakFreezes: state.streakFreezes + 1,
+        ),
+      );
+      return true;
+    }
+
+    if (state.ownsShopItem(item)) return false;
+
+    final unlocked = {...state.unlockedShopIds, item.id}.toList();
+    final updated = switch (item.category) {
+      ShopCategory.accentTheme => state.copyWith(
+          spentCoins: state.spentCoins + item.cost,
+          unlockedShopIds: unlocked,
+          equippedAccentId: item.id,
+        ),
+      ShopCategory.idTheme => state.copyWith(
+          spentCoins: state.spentCoins + item.cost,
+          unlockedShopIds: unlocked,
+          equippedIdThemeId: item.id,
+        ),
+      ShopCategory.mascot => state.copyWith(
+          spentCoins: state.spentCoins + item.cost,
+          unlockedShopIds: unlocked,
+          equippedMascotId: item.id,
+        ),
+      ShopCategory.powerUp => state,
+    };
+
+    await updateProfile(updated);
+    return true;
+  }
+
+  /// Equips an already-owned cosmetic item.
+  Future<void> equipShopItem(ShopItem item) async {
+    if (!state.ownsShopItem(item)) return;
+    final updated = switch (item.category) {
+      ShopCategory.accentTheme => state.copyWith(equippedAccentId: item.id),
+      ShopCategory.idTheme => state.copyWith(equippedIdThemeId: item.id),
+      ShopCategory.mascot => state.copyWith(equippedMascotId: item.id),
+      ShopCategory.powerUp => state,
+    };
+    await updateProfile(updated);
   }
 
   Future<void> resetDemoData() async {
@@ -221,27 +276,59 @@ final totalXpProvider = Provider<int>((ref) {
   return logXp + reqXp + profile.bonusXp;
 });
 
+/// Spendable Leaf Coins earned from XP (5 XP = 1 Leaf Coin) minus spent coins.
+final leafCoinsProvider = Provider<int>((ref) {
+  final totalXp = ref.watch(totalXpProvider);
+  final spentCoins = ref.watch(profileProvider.select((p) => p.spentCoins));
+  final earned = totalXp ~/ AppConstants.xpPerLeafCoin;
+  return (earned - spentCoins).clamp(0, 999999);
+});
+
 final streakDaysProvider = Provider<int>((ref) {
   final logs = ref.watch(logsProvider);
+  final freezes = ref.watch(profileProvider.select((p) => p.streakFreezes));
   if (logs.isEmpty) return 0;
 
   final loggedDays = logs.map((l) => AppUtils.dateOnly(l.date)).toSet();
   final today = AppUtils.dateOnly(DateTime.now());
   final yesterday = today.subtract(const Duration(days: 1));
 
+  var remainingFreezes = freezes;
   DateTime cursor;
   if (loggedDays.contains(today)) {
     cursor = today;
   } else if (loggedDays.contains(yesterday)) {
     cursor = yesterday;
+  } else if (remainingFreezes > 0) {
+    // Allow streak freezes to bridge missed recent days before streak breaks.
+    DateTime? found;
+    for (var gap = 1; gap <= remainingFreezes; gap++) {
+      final candidate = yesterday.subtract(Duration(days: gap));
+      if (loggedDays.contains(candidate)) {
+        found = candidate;
+        remainingFreezes -= gap;
+        break;
+      }
+    }
+    if (found == null) return 0;
+    cursor = found;
   } else {
     return 0;
   }
 
   int streak = 0;
-  while (loggedDays.contains(cursor)) {
-    streak++;
-    cursor = cursor.subtract(const Duration(days: 1));
+  while (true) {
+    if (loggedDays.contains(cursor)) {
+      streak++;
+      cursor = cursor.subtract(const Duration(days: 1));
+    } else if (remainingFreezes > 0 &&
+        loggedDays.contains(cursor.subtract(const Duration(days: 1)))) {
+      // Streak Freeze bridges a 1-day gap without breaking the streak.
+      remainingFreezes--;
+      cursor = cursor.subtract(const Duration(days: 1));
+    } else {
+      break;
+    }
   }
   return streak;
 });

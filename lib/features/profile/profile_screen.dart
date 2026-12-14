@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 import 'package:sprout/core/app_assets.dart';
 import 'package:sprout/core/constants.dart';
+import 'package:sprout/core/shop_catalog.dart';
 import 'package:sprout/core/theme.dart';
 import 'package:sprout/core/utils.dart';
 import 'package:sprout/data/models/student_profile.dart';
@@ -11,6 +12,7 @@ import 'package:sprout/data/providers/sprout_providers.dart';
 import 'package:sprout/features/milestones/milestone_modal.dart';
 import 'package:sprout/features/profile/companies_screen.dart';
 import 'package:sprout/features/profile/help_tips_screen.dart';
+import 'package:sprout/features/shop/shop_screen.dart';
 import 'package:sprout/shared/chunky_button.dart';
 import 'package:sprout/shared/chunky_card.dart';
 import 'package:sprout/shared/confirm_dialog.dart';
@@ -25,6 +27,7 @@ class ProfileScreen extends ConsumerWidget {
     final profile = ref.watch(profileProvider);
     final totalHours = ref.watch(totalHoursProvider);
     final totalXp = ref.watch(totalXpProvider);
+    final leafCoins = ref.watch(leafCoinsProvider);
     final streak = ref.watch(streakDaysProvider);
     final logsCount = ref.watch(logsProvider).length;
     final unlockedBadges = ref.watch(unlockedBadgeIdsProvider);
@@ -32,6 +35,10 @@ class ProfileScreen extends ConsumerWidget {
     final rank = AppUtils.rankForXp(totalXp);
     final level = AppUtils.levelForXp(totalXp);
     final levelProgress = AppUtils.levelProgress(totalXp);
+    final idTheme = ShopCatalog.idThemeFor(profile.equippedIdThemeId);
+    final idMascotAsset = profile.equippedMascotId == ShopCatalog.defaultMascotId
+        ? AppAssets.intyId
+        : ShopCatalog.mascotAssetFor(profile.equippedMascotId);
 
     return Scaffold(
       appBar: AppBar(
@@ -47,7 +54,7 @@ class ProfileScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          // Student ID Card featuring inty_id
+          // Student ID Card featuring equipped lanyard theme & mascot
           _StudentIdCard(
             name: profile.name,
             school: profile.school,
@@ -59,6 +66,8 @@ class ProfileScreen extends ConsumerWidget {
             rank: rank,
             level: level,
             levelProgress: levelProgress,
+            idTheme: idTheme,
+            mascotAsset: idMascotAsset,
           ),
 
           const SizedBox(height: 16),
@@ -71,7 +80,9 @@ class ProfileScreen extends ConsumerWidget {
                   icon: Icons.local_fire_department_rounded,
                   iconColor: AppColors.orange,
                   value: '$streak days',
-                  label: 'Streak',
+                  label: profile.streakFreezes > 0
+                      ? 'Streak • ${profile.streakFreezes}❄'
+                      : 'Streak',
                 ),
               ),
               const SizedBox(width: 10),
@@ -228,6 +239,50 @@ class ProfileScreen extends ConsumerWidget {
           Text(
             'Explore & Settings',
             style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 10),
+          ChunkyCard(
+            borderColor: AppColors.amber,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ShopScreen(),
+                ),
+              );
+            },
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.amberSoft,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.amber, width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.storefront_rounded,
+                    color: AppColors.amberShadow,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Sprout Shop',
+                          style: Theme.of(context).textTheme.titleMedium),
+                      Text(
+                        '$leafCoins Leaf Coins • Themes, lanyards, mascots & freezes',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           ChunkyCard(
@@ -478,6 +533,8 @@ class _StudentIdCard extends StatelessWidget {
     required this.rank,
     required this.level,
     required this.levelProgress,
+    required this.idTheme,
+    required this.mascotAsset,
   });
 
   final String name;
@@ -490,6 +547,8 @@ class _StudentIdCard extends StatelessWidget {
   final RankInfo rank;
   final int level;
   final double levelProgress;
+  final IdCardThemeData idTheme;
+  final String mascotAsset;
 
   @override
   Widget build(BuildContext context) {
@@ -497,24 +556,27 @@ class _StudentIdCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.cardSurface,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.primary, width: 2.5),
+        border: Border.all(color: idTheme.borderColor, width: 2.5),
       ),
       child: Column(
         children: [
-          // Green lanyard header strip
+          // Lanyard header strip
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(19)),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [idTheme.headerStart, idTheme.headerEnd],
+              ),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(19)),
             ),
             child: Row(
               children: [
                 const Icon(Icons.badge_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 8),
-                const Text(
-                  'SPROUT OJT STUDENT ID',
-                  style: TextStyle(
+                Text(
+                  idTheme.headerLabel,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
                     fontSize: 12,
@@ -524,8 +586,8 @@ class _StudentIdCard extends StatelessWidget {
                 const Spacer(),
                 Text(
                   '#$studentId',
-                  style: const TextStyle(
-                    color: AppColors.primarySoft,
+                  style: TextStyle(
+                    color: idTheme.idBadgeTextColor,
                     fontWeight: FontWeight.w800,
                     fontSize: 12,
                   ),
@@ -543,15 +605,15 @@ class _StudentIdCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: AppColors.primarySoft,
+                        color: idTheme.avatarBg,
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-                          color: AppColors.primary,
+                          color: idTheme.borderColor,
                           width: 2,
                         ),
                       ),
                       child: Image.asset(
-                        AppAssets.intyId,
+                        mascotAsset,
                         width: 74,
                         height: 74,
                         fit: BoxFit.contain,

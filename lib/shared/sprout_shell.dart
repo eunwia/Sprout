@@ -119,12 +119,12 @@ class _NavItem extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected
                 ? (context.isDark
-                    ? AppColors.primary.withValues(alpha: 0.2)
-                    : AppColors.primarySoft)
+                    ? context.accent.withValues(alpha: 0.2)
+                    : context.accentSoft)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
             border: selected
-                ? Border.all(color: AppColors.primary, width: 2)
+                ? Border.all(color: context.accent, width: 2)
                 : Border.all(color: Colors.transparent, width: 2),
           ),
           child: Column(
@@ -133,7 +133,7 @@ class _NavItem extends StatelessWidget {
               Icon(
                 icon,
                 size: 24,
-                color: selected ? AppColors.primary : context.mutedText,
+                color: selected ? context.accent : context.mutedText,
               ),
               const SizedBox(height: 2),
               Text(
@@ -145,8 +145,8 @@ class _NavItem extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                   color: selected
                       ? (context.isDark
-                          ? AppColors.leafAccent
-                          : AppColors.primaryShadow)
+                          ? context.accentLight
+                          : context.accentShadow)
                       : context.mutedText,
                 ),
               ),
