@@ -6,6 +6,7 @@ import 'package:sprout/core/app_assets.dart';
 import 'package:sprout/core/constants.dart';
 import 'package:sprout/core/theme.dart';
 import 'package:sprout/core/utils.dart';
+import 'package:sprout/data/models/student_profile.dart';
 import 'package:sprout/data/providers/sprout_providers.dart';
 import 'package:sprout/features/milestones/milestone_modal.dart';
 import 'package:sprout/features/profile/companies_screen.dart';
@@ -348,84 +349,120 @@ class ProfileScreen extends ConsumerWidget {
     WidgetRef ref,
   ) async {
     final profile = ref.read(profileProvider);
-    final nameCtrl = TextEditingController(text: profile.name);
-    final schoolCtrl = TextEditingController(text: profile.school);
-    final companyCtrl = TextEditingController(text: profile.company);
-    final hoursCtrl =
-        TextEditingController(text: profile.requiredHours.toInt().toString());
-
-    final saved = await showDialog<bool>(
+    final updated = await showDialog<StudentProfile>(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: ctx.cardSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: ctx.cardBorder, width: 2),
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Edit Student ID',
-                  style: Theme.of(ctx).textTheme.headlineSmall),
-              const SizedBox(height: 14),
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Full Name'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: schoolCtrl,
-                decoration: const InputDecoration(labelText: 'School'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: companyCtrl,
-                decoration: const InputDecoration(labelText: 'Host Company'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: hoursCtrl,
-                keyboardType: TextInputType.number,
-                decoration:
-                    const InputDecoration(labelText: 'Required OJT Hours'),
-              ),
-              const SizedBox(height: 18),
-              ChunkyButton(
-                label: 'SAVE CHANGES',
-                onPressed: () => Navigator.of(ctx).pop(true),
-              ),
-            ],
-          ),
+      builder: (_) => _EditProfileDialog(profile: profile),
+    );
+
+    if (updated != null) {
+      await ref.read(profileProvider.notifier).updateProfile(updated);
+    }
+  }
+}
+
+class _EditProfileDialog extends StatefulWidget {
+  const _EditProfileDialog({required this.profile});
+
+  final StudentProfile profile;
+
+  @override
+  State<_EditProfileDialog> createState() => _EditProfileDialogState();
+}
+
+class _EditProfileDialogState extends State<_EditProfileDialog> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _schoolCtrl;
+  late final TextEditingController _companyCtrl;
+  late final TextEditingController _hoursCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: widget.profile.name);
+    _schoolCtrl = TextEditingController(text: widget.profile.school);
+    _companyCtrl = TextEditingController(text: widget.profile.company);
+    _hoursCtrl = TextEditingController(
+      text: widget.profile.requiredHours.toInt().toString(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _schoolCtrl.dispose();
+    _companyCtrl.dispose();
+    _hoursCtrl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final profile = widget.profile;
+    final parsedHours =
+        double.tryParse(_hoursCtrl.text.trim()) ?? profile.requiredHours;
+    final updated = profile.copyWith(
+      name: _nameCtrl.text.trim().isEmpty
+          ? profile.name
+          : _nameCtrl.text.trim(),
+      school: _schoolCtrl.text.trim().isEmpty
+          ? profile.school
+          : _schoolCtrl.text.trim(),
+      company: _companyCtrl.text.trim().isEmpty
+          ? profile.company
+          : _companyCtrl.text.trim(),
+      requiredHours: parsedHours.clamp(20, 2000),
+    );
+    Navigator.of(context).pop(updated);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: context.cardSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: context.cardBorder, width: 2),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Edit Student ID',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _nameCtrl,
+              decoration: const InputDecoration(labelText: 'Full Name'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _schoolCtrl,
+              decoration: const InputDecoration(labelText: 'School'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _companyCtrl,
+              decoration: const InputDecoration(labelText: 'Host Company'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _hoursCtrl,
+              keyboardType: TextInputType.number,
+              decoration:
+                  const InputDecoration(labelText: 'Required OJT Hours'),
+            ),
+            const SizedBox(height: 18),
+            ChunkyButton(
+              label: 'SAVE CHANGES',
+              onPressed: _save,
+            ),
+          ],
         ),
       ),
     );
-
-    if (saved == true) {
-      final parsedHours =
-          double.tryParse(hoursCtrl.text.trim()) ?? profile.requiredHours;
-      await ref.read(profileProvider.notifier).updateProfile(
-            profile.copyWith(
-              name: nameCtrl.text.trim().isEmpty
-                  ? profile.name
-                  : nameCtrl.text.trim(),
-              school: schoolCtrl.text.trim().isEmpty
-                  ? profile.school
-                  : schoolCtrl.text.trim(),
-              company: companyCtrl.text.trim().isEmpty
-                  ? profile.company
-                  : companyCtrl.text.trim(),
-              requiredHours: parsedHours.clamp(20, 2000),
-            ),
-          );
-    }
-
-    nameCtrl.dispose();
-    schoolCtrl.dispose();
-    companyCtrl.dispose();
-    hoursCtrl.dispose();
   }
 }
 

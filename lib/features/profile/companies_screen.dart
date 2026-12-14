@@ -30,95 +30,14 @@ class _CompaniesScreenState extends ConsumerState<CompaniesScreen> {
   }
 
   Future<void> _showAddCompanyDialog() async {
-    final nameCtrl = TextEditingController();
-    final industryCtrl = TextEditingController();
-    final locationCtrl = TextEditingController();
-    final contactCtrl = TextEditingController();
-    final emailCtrl = TextEditingController();
-
-    final ok = await showDialog<bool>(
+    final company = await showDialog<CompanyContact>(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: ctx.cardSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: ctx.cardBorder, width: 2),
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Add Company Contact',
-                  style: Theme.of(ctx).textTheme.headlineSmall),
-              const SizedBox(height: 14),
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Company Name'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: industryCtrl,
-                decoration: const InputDecoration(labelText: 'Industry / Role'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: locationCtrl,
-                decoration: const InputDecoration(labelText: 'Location'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: contactCtrl,
-                decoration:
-                    const InputDecoration(labelText: 'HR / Mentor Contact'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: emailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email'),
-              ),
-              const SizedBox(height: 18),
-              ChunkyButton(
-                label: 'SAVE COMPANY',
-                onPressed: () {
-                  if (nameCtrl.text.trim().isEmpty) return;
-                  Navigator.of(ctx).pop(true);
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
+      builder: (_) => const _AddCompanyDialog(),
     );
 
-    if (ok == true && nameCtrl.text.trim().isNotEmpty) {
-      await ref.read(companiesProvider.notifier).addCompany(
-            CompanyContact(
-              id: const Uuid().v4(),
-              name: nameCtrl.text.trim(),
-              industry: industryCtrl.text.trim().isEmpty
-                  ? 'Technology'
-                  : industryCtrl.text.trim(),
-              location: locationCtrl.text.trim().isEmpty
-                  ? 'Hybrid'
-                  : locationCtrl.text.trim(),
-              contactPerson: contactCtrl.text.trim().isEmpty
-                  ? 'HR Coordinator'
-                  : contactCtrl.text.trim(),
-              contactEmail: emailCtrl.text.trim(),
-              notes: 'Added to your OJT company list.',
-              isSaved: true,
-            ),
-          );
+    if (company != null) {
+      await ref.read(companiesProvider.notifier).addCompany(company);
     }
-
-    nameCtrl.dispose();
-    industryCtrl.dispose();
-    locationCtrl.dispose();
-    contactCtrl.dispose();
-    emailCtrl.dispose();
   }
 
   @override
@@ -321,6 +240,109 @@ class _CompaniesScreenState extends ConsumerState<CompaniesScreen> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _AddCompanyDialog extends StatefulWidget {
+  const _AddCompanyDialog();
+
+  @override
+  State<_AddCompanyDialog> createState() => _AddCompanyDialogState();
+}
+
+class _AddCompanyDialogState extends State<_AddCompanyDialog> {
+  final _nameCtrl = TextEditingController();
+  final _industryCtrl = TextEditingController();
+  final _locationCtrl = TextEditingController();
+  final _contactCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _industryCtrl.dispose();
+    _locationCtrl.dispose();
+    _contactCtrl.dispose();
+    _emailCtrl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (_nameCtrl.text.trim().isEmpty) return;
+    Navigator.of(context).pop(
+      CompanyContact(
+        id: const Uuid().v4(),
+        name: _nameCtrl.text.trim(),
+        industry: _industryCtrl.text.trim().isEmpty
+            ? 'Technology'
+            : _industryCtrl.text.trim(),
+        location: _locationCtrl.text.trim().isEmpty
+            ? 'Hybrid'
+            : _locationCtrl.text.trim(),
+        contactPerson: _contactCtrl.text.trim().isEmpty
+            ? 'HR Coordinator'
+            : _contactCtrl.text.trim(),
+        contactEmail: _emailCtrl.text.trim(),
+        notes: 'Added to your OJT company list.',
+        isSaved: true,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: context.cardSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: context.cardBorder, width: 2),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Add Company Contact',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _nameCtrl,
+              decoration: const InputDecoration(labelText: 'Company Name'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _industryCtrl,
+              decoration: const InputDecoration(labelText: 'Industry / Role'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _locationCtrl,
+              decoration: const InputDecoration(labelText: 'Location'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _contactCtrl,
+              decoration:
+                  const InputDecoration(labelText: 'HR / Mentor Contact'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Email'),
+            ),
+            const SizedBox(height: 18),
+            ChunkyButton(
+              label: 'SAVE COMPANY',
+              onPressed: _save,
+            ),
+          ],
+        ),
       ),
     );
   }

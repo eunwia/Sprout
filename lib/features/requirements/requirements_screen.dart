@@ -73,107 +73,14 @@ class _RequirementsScreenState extends ConsumerState<RequirementsScreen> {
   }
 
   Future<void> _showAddRequirementDialog() async {
-    final titleCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    DateTime dueDate = DateTime.now().add(const Duration(days: 14));
-
-    final added = await showDialog<bool>(
+    final item = await showDialog<RequirementItem>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => Dialog(
-          backgroundColor: ctx.cardSurface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-            side: BorderSide(color: ctx.cardBorder, width: 2),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Add OJT Document',
-                  style: Theme.of(ctx).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: titleCtrl,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Document Title',
-                    hintText: 'e.g. Certificate of Completion',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: descCtrl,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Short Note',
-                    hintText: 'Who needs to sign or receive it?',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                ChunkyCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: ctx,
-                      initialDate: dueDate,
-                      firstDate: DateTime(2020),
-                      lastDate: DateTime(2032),
-                    );
-                    if (picked != null) {
-                      setDialogState(() => dueDate = picked);
-                    }
-                  },
-                  child: Row(
-                    children: [
-                      const Icon(Icons.event_rounded, color: AppColors.primary),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Due: ${AppUtils.formatShortDate(dueDate)}',
-                        style: Theme.of(ctx).textTheme.titleSmall,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-                ChunkyButton(
-                  label: 'ADD REQUIREMENT',
-                  onPressed: () {
-                    if (titleCtrl.text.trim().isEmpty) return;
-                    Navigator.of(ctx).pop(true);
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      builder: (_) => const _AddRequirementDialog(),
     );
 
-    if (added == true && titleCtrl.text.trim().isNotEmpty) {
-      await ref.read(requirementsProvider.notifier).addRequirement(
-            RequirementItem(
-              id: const Uuid().v4(),
-              title: titleCtrl.text.trim(),
-              description: descCtrl.text.trim().isEmpty
-                  ? 'Custom OJT requirement'
-                  : descCtrl.text.trim(),
-              status: RequirementStatus.todo,
-              dueDate: dueDate,
-              category: 'Custom',
-            ),
-          );
+    if (item != null) {
+      await ref.read(requirementsProvider.notifier).addRequirement(item);
     }
-
-    titleCtrl.dispose();
-    descCtrl.dispose();
   }
 
   @override
@@ -510,6 +417,117 @@ class _FilterPill extends StatelessWidget {
             fontWeight: FontWeight.w800,
             fontSize: 13,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AddRequirementDialog extends StatefulWidget {
+  const _AddRequirementDialog();
+
+  @override
+  State<_AddRequirementDialog> createState() => _AddRequirementDialogState();
+}
+
+class _AddRequirementDialogState extends State<_AddRequirementDialog> {
+  final _titleCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+  DateTime _dueDate = DateTime.now().add(const Duration(days: 14));
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _descCtrl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (_titleCtrl.text.trim().isEmpty) return;
+    Navigator.of(context).pop(
+      RequirementItem(
+        id: const Uuid().v4(),
+        title: _titleCtrl.text.trim(),
+        description: _descCtrl.text.trim().isEmpty
+            ? 'Custom OJT requirement'
+            : _descCtrl.text.trim(),
+        status: RequirementStatus.todo,
+        dueDate: _dueDate,
+        category: 'Custom',
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: context.cardSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: context.cardBorder, width: 2),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Add OJT Document',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _titleCtrl,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Document Title',
+                hintText: 'e.g. Certificate of Completion',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _descCtrl,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Short Note',
+                hintText: 'Who needs to sign or receive it?',
+              ),
+            ),
+            const SizedBox(height: 12),
+            ChunkyCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              onTap: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: _dueDate,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime(2032),
+                );
+                if (picked != null && mounted) {
+                  setState(() => _dueDate = picked);
+                }
+              },
+              child: Row(
+                children: [
+                  const Icon(Icons.event_rounded, color: AppColors.primary),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Due: ${AppUtils.formatShortDate(_dueDate)}',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            ChunkyButton(
+              label: 'ADD REQUIREMENT',
+              onPressed: _save,
+            ),
+          ],
         ),
       ),
     );
