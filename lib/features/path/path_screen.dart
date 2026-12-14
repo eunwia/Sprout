@@ -138,101 +138,8 @@ class _PathScreenState extends ConsumerState<PathScreen> {
               ),
             ),
 
-            // Progress ring card & Inty greeting
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Column(
-                  children: [
-                    ChunkyCard(
-                      color: AppColors.primary,
-                      borderColor: AppColors.primaryShadow,
-                      child: Row(
-                        children: [
-                          CircularPercentIndicator(
-                            radius: 42,
-                            lineWidth: 9,
-                            animation: true,
-                            animationDuration: 700,
-                            percent: progress,
-                            circularStrokeCap: CircularStrokeCap.round,
-                            backgroundColor:
-                                Colors.white.withValues(alpha: 0.25),
-                            progressColor: AppColors.amber,
-                            center: Text(
-                              '${(progress * 100).round()}%',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 17,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.2),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    '${rank.name.toUpperCase()} • LVL ${AppUtils.levelForXp(totalXp)}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 11,
-                                      letterSpacing: 0.7,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  profile.company,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 18,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${AppUtils.formatHours((profile.requiredHours - totalHours).clamp(0, profile.requiredHours))} remaining to finish OJT',
-                                  style: const TextStyle(
-                                    color: AppColors.primarySoft,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    MascotBubble(
-                      assetPath: AppAssets.intyStandStill,
-                      title: 'Week ${currentWeekIndex + 1} in progress!',
-                      message: streak > 0
-                          ? 'You\'re on a $streak-day streak, ${profile.name.split(' ').first}! Tap any green node below to inspect your logs.'
-                          : 'Ready to grow today, ${profile.name.split(' ').first}? Clock in or write a quick journal to start a streak!',
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Winding Duolingo-style path of weekly nodes with 2D illustrated
-            // office/OJT landscape behind it in the same scroll view.
+            // Inty greeting, progress ring card, and winding path of weekly
+            // nodes—all sharing the 2D illustrated OJT landscape behind them.
             SliverToBoxAdapter(
               child: Stack(
                 alignment: Alignment.topCenter,
@@ -242,86 +149,175 @@ class _PathScreenState extends ConsumerState<PathScreen> {
                       scrollController: _scrollController,
                       totalWeeks: totalWeeks,
                       completedWeeks: completedWeeks,
+                      headerOffsetEstimate: 0.0,
                     ),
                   ),
                   SizedBox(
                     width: double.infinity,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
-                        children: List.generate(
-                          totalWeeks + 1, // +1 for final graduation trophy
-                          (index) {
-                            final isFinalTrophy = index == totalWeeks;
-                            final status = isFinalTrophy
-                                ? (progress >= 1.0
-                                    ? _NodeStatus.completed
-                                    : _NodeStatus.locked)
-                                : (index < completedWeeks
-                                    ? _NodeStatus.completed
-                                    : (index == currentWeekIndex
-                                        ? _NodeStatus.current
-                                        : _NodeStatus.locked));
+                        children: [
+                          MascotBubble(
+                            assetPath: AppAssets.intyStandStill,
+                            title: 'Week ${currentWeekIndex + 1} in progress!',
+                            message: streak > 0
+                                ? 'You\'re on a $streak-day streak, ${profile.name.split(' ').first}! Tap any green node below to inspect your logs.'
+                                : 'Ready to grow today, ${profile.name.split(' ').first}? Clock in or write a quick journal to start a streak!',
+                          ),
+                          const SizedBox(height: 14),
+                          ChunkyCard(
+                            color: AppColors.primary,
+                            borderColor: AppColors.primaryShadow,
+                            child: Row(
+                              children: [
+                                CircularPercentIndicator(
+                                  radius: 42,
+                                  lineWidth: 9,
+                                  animation: true,
+                                  animationDuration: 700,
+                                  percent: progress,
+                                  circularStrokeCap: CircularStrokeCap.round,
+                                  backgroundColor:
+                                      Colors.white.withValues(alpha: 0.25),
+                                  progressColor: AppColors.amber,
+                                  center: Text(
+                                    '${(progress * 100).round()}%',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 17,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.2),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          '${rank.name.toUpperCase()} • LVL ${AppUtils.levelForXp(totalXp)}',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 11,
+                                            letterSpacing: 0.7,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        profile.company,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 18,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${AppUtils.formatHours((profile.requiredHours - totalHours).clamp(0, profile.requiredHours))} remaining to finish OJT',
+                                        style: const TextStyle(
+                                          color: AppColors.primarySoft,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          ...List.generate(
+                            totalWeeks + 1, // +1 for final graduation trophy
+                            (index) {
+                              final isFinalTrophy = index == totalWeeks;
+                              final status = isFinalTrophy
+                                  ? (progress >= 1.0
+                                      ? _NodeStatus.completed
+                                      : _NodeStatus.locked)
+                                  : (index < completedWeeks
+                                      ? _NodeStatus.completed
+                                      : (index == currentWeekIndex
+                                          ? _NodeStatus.current
+                                          : _NodeStatus.locked));
 
-                            // Gentle winding horizontal offset centered on screen
-                            final wave = sin(index * 1.05);
-                            final horizontalOffset = wave * 64.0;
-                            final weekLogs = isFinalTrophy
-                                ? const <OjtLog>[]
-                                : (logsByWeek[index] ?? const <OjtLog>[]);
-                            final weekHours = weekLogs.fold<double>(
-                              0.0,
-                              (sum, l) => sum + l.hoursLogged,
-                            );
+                              // Gentle winding horizontal offset centered on screen
+                              final wave = sin(index * 1.05);
+                              final horizontalOffset = wave * 64.0;
+                              final weekLogs = isFinalTrophy
+                                  ? const <OjtLog>[]
+                                  : (logsByWeek[index] ?? const <OjtLog>[]);
+                              final weekHours = weekLogs.fold<double>(
+                                0.0,
+                                (sum, l) => sum + l.hoursLogged,
+                              );
 
-                            return _WindingPathNode(
-                              index: index,
-                              isFinalTrophy: isFinalTrophy,
-                              status: status,
-                              horizontalOffset: horizontalOffset,
-                              weekHours: weekHours,
-                              showConnectorBelow: index < totalWeeks,
-                              onTap: () {
-                                HapticFeedback.mediumImpact();
-                                if (isFinalTrophy) {
-                                  if (progress >= 1.0) {
-                                    showMilestoneModal(
-                                      context,
-                                      title: 'OJT Completed!',
-                                      subtitle:
-                                          'You finished all ${profile.requiredHours.toInt()} hours at ${profile.company}!',
-                                      xpGained: 250,
-                                      badgeLabel: 'Completed OJT',
-                                    );
-                                  } else {
+                              return _WindingPathNode(
+                                index: index,
+                                isFinalTrophy: isFinalTrophy,
+                                status: status,
+                                horizontalOffset: horizontalOffset,
+                                weekHours: weekHours,
+                                showConnectorBelow: index < totalWeeks,
+                                onTap: () {
+                                  HapticFeedback.mediumImpact();
+                                  if (isFinalTrophy) {
+                                    if (progress >= 1.0) {
+                                      showMilestoneModal(
+                                        context,
+                                        title: 'OJT Completed!',
+                                        subtitle:
+                                            'You finished all ${profile.requiredHours.toInt()} hours at ${profile.company}!',
+                                        xpGained: 250,
+                                        badgeLabel: 'Completed OJT',
+                                      );
+                                    } else {
+                                      _showLockedSnack(
+                                        context,
+                                        'Finish all ${profile.requiredHours.toInt()}h to unlock the Graduation Trophy!',
+                                      );
+                                    }
+                                    return;
+                                  }
+
+                                  if (status == _NodeStatus.locked) {
                                     _showLockedSnack(
                                       context,
-                                      'Finish all ${profile.requiredHours.toInt()}h to unlock the Graduation Trophy!',
+                                      'Keep logging hours to unlock Week ${index + 1}!',
                                     );
+                                    return;
                                   }
-                                  return;
-                                }
 
-                                if (status == _NodeStatus.locked) {
-                                  _showLockedSnack(
+                                  _showWeekLogsSheet(
                                     context,
-                                    'Keep logging hours to unlock Week ${index + 1}!',
+                                    ref,
+                                    weekNumber: index + 1,
+                                    logs: weekLogs,
+                                    weekHours: weekHours,
                                   );
-                                  return;
-                                }
-
-                                _showWeekLogsSheet(
-                                  context,
-                                  ref,
-                                  weekNumber: index + 1,
-                                  logs: weekLogs,
-                                  weekHours: weekHours,
-                                );
-                              },
-                            );
-                          },
-                        ),
+                                },
+                              );
+                            },
+                          ),
+                        ],
                       ),
                     ),
                   ),
