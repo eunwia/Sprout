@@ -44,6 +44,7 @@ class ProfileNotifier extends Notifier<StudentProfile> {
   Future<void> completeOnboarding({
     required String name,
     required String school,
+    required String course,
     required String company,
     required double requiredHours,
     required DateTime startDate,
@@ -55,6 +56,7 @@ class ProfileNotifier extends Notifier<StudentProfile> {
       school: school.trim().isEmpty
           ? (state.school.isEmpty ? 'My University' : state.school)
           : school.trim(),
+      course: course.trim(),
       company: company.trim(),
       requiredHours: requiredHours,
       startDate: startDate,

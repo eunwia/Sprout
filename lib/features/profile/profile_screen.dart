@@ -427,6 +427,7 @@ class _EditProfileDialog extends StatefulWidget {
 class _EditProfileDialogState extends State<_EditProfileDialog> {
   late final TextEditingController _nameCtrl;
   late final TextEditingController _schoolCtrl;
+  late final TextEditingController _courseCtrl;
   late final TextEditingController _companyCtrl;
   late final TextEditingController _hoursCtrl;
 
@@ -435,6 +436,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
     super.initState();
     _nameCtrl = TextEditingController(text: widget.profile.name);
     _schoolCtrl = TextEditingController(text: widget.profile.school);
+    _courseCtrl = TextEditingController(text: widget.profile.course);
     _companyCtrl = TextEditingController(text: widget.profile.company);
     _hoursCtrl = TextEditingController(
       text: widget.profile.requiredHours.toInt().toString(),
@@ -445,6 +447,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
   void dispose() {
     _nameCtrl.dispose();
     _schoolCtrl.dispose();
+    _courseCtrl.dispose();
     _companyCtrl.dispose();
     _hoursCtrl.dispose();
     super.dispose();
@@ -461,9 +464,8 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
       school: _schoolCtrl.text.trim().isEmpty
           ? profile.school
           : _schoolCtrl.text.trim(),
-      company: _companyCtrl.text.trim().isEmpty
-          ? profile.company
-          : _companyCtrl.text.trim(),
+      course: _courseCtrl.text.trim(),
+      company: _companyCtrl.text.trim(),
       requiredHours: parsedHours.clamp(20, 2000),
     );
     Navigator.of(context).pop(updated);
@@ -499,8 +501,14 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
             ),
             const SizedBox(height: 10),
             TextField(
+              controller: _courseCtrl,
+              decoration: const InputDecoration(labelText: 'Course / Program'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
               controller: _companyCtrl,
-              decoration: const InputDecoration(labelText: 'Host Company'),
+              decoration:
+                  const InputDecoration(labelText: 'Host Company (Optional)'),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -630,10 +638,10 @@ class _StudentIdCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            course,
+                            course.isEmpty ? 'OJT Intern' : course,
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: AppColors.primary,
+                                      color: context.accent,
                                       fontWeight: FontWeight.w800,
                                     ),
                           ),

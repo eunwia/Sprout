@@ -29,6 +29,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   late final TextEditingController _nameController;
   late final TextEditingController _schoolController;
+  late final TextEditingController _courseController;
   late final TextEditingController _companyController;
   late final TextEditingController _hoursController;
   late DateTime _startDate;
@@ -43,6 +44,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final profile = ref.read(profileProvider);
     _nameController = TextEditingController(text: profile.name);
     _schoolController = TextEditingController(text: profile.school);
+    _courseController = TextEditingController(text: profile.course);
     _companyController = TextEditingController(text: profile.company);
     _hoursController =
         TextEditingController(text: profile.requiredHours.toInt().toString());
@@ -54,6 +56,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     _pageController.dispose();
     _nameController.dispose();
     _schoolController.dispose();
+    _courseController.dispose();
     _companyController.dispose();
     _hoursController.dispose();
     super.dispose();
@@ -109,6 +112,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     await ref.read(profileProvider.notifier).completeOnboarding(
           name: _nameController.text,
           school: _schoolController.text,
+          course: _courseController.text,
           company: _companyController.text,
           requiredHours: parsedHours.clamp(20, 2000),
           startDate: _startDate,
@@ -330,6 +334,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               hintText: 'e.g. State University of Technology',
               prefixIcon: const Icon(Icons.school_rounded),
               errorText: _schoolError,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text('Course / Program (Optional)',
+              style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _courseController,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              hintText: 'e.g. BS Information Technology',
+              prefixIcon: Icon(Icons.menu_book_rounded),
             ),
           ),
           const SizedBox(height: 14),

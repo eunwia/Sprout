@@ -8,7 +8,7 @@ class StudentProfile {
     required this.company,
     required this.requiredHours,
     required this.startDate,
-    this.course = 'BS Computer Science',
+    this.course = '',
     this.studentId = '2023-01482',
     this.hasCompletedOnboarding = false,
     this.darkMode = false,
@@ -119,7 +119,7 @@ class StudentProfile {
       requiredHours: ((map['requiredHours'] as num?) ?? 300).toDouble(),
       startDate: DateTime.tryParse((map['startDate'] as String?) ?? '') ??
           DateTime.now().subtract(const Duration(days: 24)),
-      course: (map['course'] as String?) ?? 'BS Computer Science',
+      course: (map['course'] as String?) ?? '',
       studentId: (map['studentId'] as String?) ?? '2023-01482',
       hasCompletedOnboarding: (map['hasCompletedOnboarding'] as bool?) ?? false,
       darkMode: (map['darkMode'] as bool?) ?? false,
