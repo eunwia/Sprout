@@ -177,7 +177,9 @@ class _PathScreenState extends ConsumerState<PathScreen> {
                             level: AppUtils.levelForXp(totalXp),
                             levelProgress: AppUtils.levelProgress(totalXp),
                             xpToNextLevel: 150 - (totalXp % 150),
-                            company: profile.company,
+                            company: profile.company.isEmpty
+                                ? 'My OJT Journey'
+                                : profile.company,
                             progress: progress,
                             remainingHours: (profile.requiredHours - totalHours)
                                 .clamp(0, profile.requiredHours),

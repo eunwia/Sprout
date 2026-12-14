@@ -32,6 +32,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   late final TextEditingController _companyController;
   late final TextEditingController _hoursController;
   late DateTime _startDate;
+  String? _nameError;
+  String? _schoolError;
 
   static const _presetHours = [240, 300, 486, 600];
 
@@ -57,7 +59,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     super.dispose();
   }
 
+  bool _validateProfileStep() {
+    final nameEmpty = _nameController.text.trim().isEmpty;
+    final schoolEmpty = _schoolController.text.trim().isEmpty;
+    setState(() {
+      _nameError = nameEmpty ? 'Please enter your name' : null;
+      _schoolError = schoolEmpty ? 'Please enter your school or university' : null;
+    });
+    return !nameEmpty && !schoolEmpty;
+  }
+
   void _nextSlide() {
+    if (_pageIndex == 1 && !_validateProfileStep()) {
+      return;
+    }
     if (_pageIndex < 2) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 320),
@@ -158,6 +173,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Expanded(
               child: PageView(
                 controller: _pageController,
+                physics: const NeverScrollableScrollPhysics(),
                 onPageChanged: (i) => setState(() => _pageIndex = i),
                 children: [
                   _buildWelcomeSlide(),
@@ -286,36 +302,45 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          Text('Your Name', style: Theme.of(context).textTheme.titleSmall),
+          Text('Your Name *', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 6),
           TextField(
             controller: _nameController,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
+            decoration: InputDecoration(
               hintText: 'e.g. Maya Santos',
-              prefixIcon: Icon(Icons.person_rounded),
+              prefixIcon: const Icon(Icons.person_rounded),
+              errorText: _nameError,
             ),
           ),
           const SizedBox(height: 14),
-          Text('School / University',
+          Text('School / University *',
               style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 6),
           TextField(
             controller: _schoolController,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
+            onChanged: (_) {
+              if (_schoolError != null) setState(() => _schoolError = null);
+            },
+            decoration: InputDecoration(
               hintText: 'e.g. State University of Technology',
-              prefixIcon: Icon(Icons.school_rounded),
+              prefixIcon: const Icon(Icons.school_rounded),
+              errorText: _schoolError,
             ),
           ),
           const SizedBox(height: 14),
-          Text('Host Company', style: Theme.of(context).textTheme.titleSmall),
+          Text('Host Company (Optional)',
+              style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 6),
           TextField(
             controller: _companyController,
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
-              hintText: 'e.g. BrightLeaf Digital Labs',
+              hintText: 'e.g. BrightLeaf Digital Labs (you can add later)',
               prefixIcon: Icon(Icons.business_rounded),
             ),
           ),

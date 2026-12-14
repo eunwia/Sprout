@@ -55,9 +55,7 @@ class ProfileNotifier extends Notifier<StudentProfile> {
       school: school.trim().isEmpty
           ? (state.school.isEmpty ? 'My University' : state.school)
           : school.trim(),
-      company: company.trim().isEmpty
-          ? (state.company.isEmpty ? 'My Host Company' : state.company)
-          : company.trim(),
+      company: company.trim(),
       requiredHours: requiredHours,
       startDate: startDate,
       hasCompletedOnboarding: true,
