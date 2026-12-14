@@ -35,7 +35,13 @@ class SproutShell extends ConsumerWidget {
     return Scaffold(
       body: IndexedStack(
         index: currentIndex,
-        children: pages,
+        children: [
+          for (var i = 0; i < pages.length; i++)
+            TickerMode(
+              enabled: currentIndex == i,
+              child: pages[i],
+            ),
+        ],
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(

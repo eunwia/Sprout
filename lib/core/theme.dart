@@ -49,7 +49,10 @@ abstract final class AppColors {
 
 /// Light and dark Material 3 themes styled with Nunito and chunky geometry.
 abstract final class AppTheme {
-  static ThemeData get lightTheme {
+  static final ThemeData lightTheme = _buildLightTheme();
+  static final ThemeData darkTheme = _buildDarkTheme();
+
+  static ThemeData _buildLightTheme() {
     final baseText = GoogleFonts.nunitoTextTheme();
     return ThemeData(
       useMaterial3: true,
@@ -97,7 +100,7 @@ abstract final class AppTheme {
     );
   }
 
-  static ThemeData get darkTheme {
+  static ThemeData _buildDarkTheme() {
     final baseText = GoogleFonts.nunitoTextTheme(ThemeData.dark().textTheme);
     return ThemeData(
       useMaterial3: true,

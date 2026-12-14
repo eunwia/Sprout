@@ -47,6 +47,7 @@ class _SproutAppState extends ConsumerState<SproutApp> {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: darkMode ? ThemeMode.dark : ThemeMode.light,
+      themeAnimationDuration: Duration.zero,
       home: switch (_stage) {
         _AppStage.splash => SplashScreen(
             onComplete: (hasCompletedOnboarding) {
