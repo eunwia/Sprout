@@ -2,7 +2,7 @@
   <img src="assets/inty_stand_still.png" alt="Inty" width="160" />
 </p>
 
-<h1 align="center">Sprouty</h1>
+<h1 align="center">Sprout</h1>
 
 ## Features
 
