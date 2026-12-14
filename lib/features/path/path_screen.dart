@@ -235,6 +235,7 @@ class _PathScreenState extends ConsumerState<PathScreen> {
             // office/OJT landscape behind it in the same scroll view.
             SliverToBoxAdapter(
               child: Stack(
+                alignment: Alignment.topCenter,
                 children: [
                   Positioned.fill(
                     child: PathBackground(
@@ -243,80 +244,84 @@ class _PathScreenState extends ConsumerState<PathScreen> {
                       completedWeeks: completedWeeks,
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
-                    child: Column(
-                      children: List.generate(
-                        totalWeeks + 1, // +1 for final graduation trophy
-                        (index) {
-                          final isFinalTrophy = index == totalWeeks;
-                          final status = isFinalTrophy
-                              ? (progress >= 1.0
-                                  ? _NodeStatus.completed
-                                  : _NodeStatus.locked)
-                              : (index < completedWeeks
-                                  ? _NodeStatus.completed
-                                  : (index == currentWeekIndex
-                                      ? _NodeStatus.current
-                                      : _NodeStatus.locked));
+                  SizedBox(
+                    width: double.infinity,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: List.generate(
+                          totalWeeks + 1, // +1 for final graduation trophy
+                          (index) {
+                            final isFinalTrophy = index == totalWeeks;
+                            final status = isFinalTrophy
+                                ? (progress >= 1.0
+                                    ? _NodeStatus.completed
+                                    : _NodeStatus.locked)
+                                : (index < completedWeeks
+                                    ? _NodeStatus.completed
+                                    : (index == currentWeekIndex
+                                        ? _NodeStatus.current
+                                        : _NodeStatus.locked));
 
-                          // Gentle winding horizontal offset (-1.0 to +1.0)
-                          final wave = sin(index * 1.05);
-                          final horizontalOffset = wave * 76.0;
-                          final weekLogs = isFinalTrophy
-                              ? const <OjtLog>[]
-                              : (logsByWeek[index] ?? const <OjtLog>[]);
-                          final weekHours = weekLogs.fold<double>(
-                            0.0,
-                            (sum, l) => sum + l.hoursLogged,
-                          );
+                            // Gentle winding horizontal offset centered on screen
+                            final wave = sin(index * 1.05);
+                            final horizontalOffset = wave * 64.0;
+                            final weekLogs = isFinalTrophy
+                                ? const <OjtLog>[]
+                                : (logsByWeek[index] ?? const <OjtLog>[]);
+                            final weekHours = weekLogs.fold<double>(
+                              0.0,
+                              (sum, l) => sum + l.hoursLogged,
+                            );
 
-                          return _WindingPathNode(
-                            index: index,
-                            isFinalTrophy: isFinalTrophy,
-                            status: status,
-                            horizontalOffset: horizontalOffset,
-                            weekHours: weekHours,
-                            showConnectorBelow: index < totalWeeks,
-                            onTap: () {
-                              HapticFeedback.mediumImpact();
-                              if (isFinalTrophy) {
-                                if (progress >= 1.0) {
-                                  showMilestoneModal(
-                                    context,
-                                    title: 'OJT Completed!',
-                                    subtitle:
-                                        'You finished all ${profile.requiredHours.toInt()} hours at ${profile.company}!',
-                                    xpGained: 250,
-                                    badgeLabel: 'Completed OJT',
-                                  );
-                                } else {
+                            return _WindingPathNode(
+                              index: index,
+                              isFinalTrophy: isFinalTrophy,
+                              status: status,
+                              horizontalOffset: horizontalOffset,
+                              weekHours: weekHours,
+                              showConnectorBelow: index < totalWeeks,
+                              onTap: () {
+                                HapticFeedback.mediumImpact();
+                                if (isFinalTrophy) {
+                                  if (progress >= 1.0) {
+                                    showMilestoneModal(
+                                      context,
+                                      title: 'OJT Completed!',
+                                      subtitle:
+                                          'You finished all ${profile.requiredHours.toInt()} hours at ${profile.company}!',
+                                      xpGained: 250,
+                                      badgeLabel: 'Completed OJT',
+                                    );
+                                  } else {
+                                    _showLockedSnack(
+                                      context,
+                                      'Finish all ${profile.requiredHours.toInt()}h to unlock the Graduation Trophy!',
+                                    );
+                                  }
+                                  return;
+                                }
+
+                                if (status == _NodeStatus.locked) {
                                   _showLockedSnack(
                                     context,
-                                    'Finish all ${profile.requiredHours.toInt()}h to unlock the Graduation Trophy!',
+                                    'Keep logging hours to unlock Week ${index + 1}!',
                                   );
+                                  return;
                                 }
-                                return;
-                              }
 
-                              if (status == _NodeStatus.locked) {
-                                _showLockedSnack(
+                                _showWeekLogsSheet(
                                   context,
-                                  'Keep logging hours to unlock Week ${index + 1}!',
+                                  ref,
+                                  weekNumber: index + 1,
+                                  logs: weekLogs,
+                                  weekHours: weekHours,
                                 );
-                                return;
-                              }
-
-                              _showWeekLogsSheet(
-                                context,
-                                ref,
-                                weekNumber: index + 1,
-                                logs: weekLogs,
-                                weekHours: weekHours,
-                              );
-                            },
-                          );
-                        },
+                              },
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),

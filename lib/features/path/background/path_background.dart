@@ -239,7 +239,7 @@ PathZoneKind _zoneKindForIndex(int index, int totalZones) {
 /// Computes the horizontal center of node [nodeIndex] using the same sine-wave
 /// formula as `_WindingPathNode` in `PathScreen`.
 double _nodeCenterX(double canvasWidth, int nodeIndex) {
-  return (canvasWidth / 2) + sin(nodeIndex * 1.05) * 76.0;
+  return (canvasWidth / 2) + sin(nodeIndex * 1.05) * 64.0;
 }
 
 /// Returns a safe X coordinate in the gutter OPPOSITE the nearest node,
