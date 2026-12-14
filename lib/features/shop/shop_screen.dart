@@ -101,7 +101,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
       ),
       (
         category: ShopCategory.accentTheme,
-        title: 'App Accent Themes',
+        title: 'App Themes',
         icon: Icons.palette_rounded,
       ),
       (
@@ -223,7 +223,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                 ),
                 const SizedBox(width: 8),
                 _FilterChip(
-                  label: 'Accents',
+                  label: 'Themes',
                   selected: _selectedCategory == ShopCategory.accentTheme,
                   onTap: () => setState(
                     () => _selectedCategory = ShopCategory.accentTheme,

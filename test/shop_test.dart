@@ -131,8 +131,8 @@ void main() {
     expect(find.text('200 Leaf Coins'), findsOneWidget);
     expect(find.text('Owned: 1/3'), findsOneWidget);
 
-    // Filter to Accents and unlock Ocean Sky
-    await tester.tap(find.text('Accents'));
+    // Filter to Themes and unlock Ocean Sky
+    await tester.tap(find.text('Themes'));
     await tester.pumpAndSettle();
     expect(find.text('Ocean Sky'), findsOneWidget);
     await tester.tap(find.text('120 COINS').first);
