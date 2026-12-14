@@ -12,6 +12,9 @@ abstract final class AppAssets {
   /// Active work session timer
   static const String intyWorking = '${_base}inty_working.png';
 
+  /// Current milestone node on the OJT path
+  static const String intyWorkstation = '${_base}inty_workstation.png';
+
   /// Daily journal / log entry
   static const String intyTakingNotes = '${_base}inty_taking_notes.png';
 

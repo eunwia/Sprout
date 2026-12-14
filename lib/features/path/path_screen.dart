@@ -643,7 +643,7 @@ class _WindingPathNode extends StatelessWidget {
                   right: horizontalOffset > 0 ? 84 : null,
                   left: horizontalOffset <= 0 ? 84 : null,
                   child: Image.asset(
-                    AppAssets.intyStandStill,
+                    AppAssets.intyWorkstation,
                     width: 68,
                     height: 68,
                     fit: BoxFit.contain,
