@@ -159,14 +159,6 @@ class _PathScreenState extends ConsumerState<PathScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          MascotBubble(
-                            assetPath: AppAssets.intyStandStill,
-                            title: 'Week ${currentWeekIndex + 1} in progress!',
-                            message: streak > 0
-                                ? 'You\'re on a $streak-day streak, ${profile.name.split(' ').first}! Tap any green node below to inspect your logs.'
-                                : 'Ready to grow today, ${profile.name.split(' ').first}? Clock in or write a quick journal to start a streak!',
-                          ),
-                          const SizedBox(height: 14),
                           ChunkyCard(
                             color: AppColors.primary,
                             borderColor: AppColors.primaryShadow,
@@ -243,6 +235,14 @@ class _PathScreenState extends ConsumerState<PathScreen> {
                                 ),
                               ],
                             ),
+                          ),
+                          const SizedBox(height: 14),
+                          MascotBubble(
+                            assetPath: AppAssets.intyStandStill,
+                            title: 'Week ${currentWeekIndex + 1} in progress!',
+                            message: streak > 0
+                                ? 'You\'re on a $streak-day streak, ${profile.name.split(' ').first}! Tap any green node below to inspect your logs.'
+                                : 'Ready to grow today, ${profile.name.split(' ').first}? Clock in or write a quick journal to start a streak!',
                           ),
                           const SizedBox(height: 20),
                           ...List.generate(
