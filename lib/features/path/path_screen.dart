@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 import 'package:sprout/core/app_assets.dart';
+import 'package:sprout/core/constants.dart';
 import 'package:sprout/core/theme.dart';
 import 'package:sprout/core/utils.dart';
 import 'package:sprout/data/models/ojt_log.dart';
@@ -159,82 +160,17 @@ class _PathScreenState extends ConsumerState<PathScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          ChunkyCard(
-                            color: AppColors.primary,
-                            borderColor: AppColors.primaryShadow,
-                            child: Row(
-                              children: [
-                                CircularPercentIndicator(
-                                  radius: 42,
-                                  lineWidth: 9,
-                                  animation: true,
-                                  animationDuration: 700,
-                                  percent: progress,
-                                  circularStrokeCap: CircularStrokeCap.round,
-                                  backgroundColor:
-                                      Colors.white.withValues(alpha: 0.25),
-                                  progressColor: AppColors.amber,
-                                  center: Text(
-                                    '${(progress * 100).round()}%',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 17,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.2),
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                        ),
-                                        child: Text(
-                                          '${rank.name.toUpperCase()} • LVL ${AppUtils.levelForXp(totalXp)}',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w900,
-                                            fontSize: 11,
-                                            letterSpacing: 0.7,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        profile.company,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 18,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${AppUtils.formatHours((profile.requiredHours - totalHours).clamp(0, profile.requiredHours))} remaining to finish OJT',
-                                        style: const TextStyle(
-                                          color: AppColors.primarySoft,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
+                          _OjtHeroBanner(
+                            rank: rank,
+                            level: AppUtils.levelForXp(totalXp),
+                            levelProgress: AppUtils.levelProgress(totalXp),
+                            xpToNextLevel: 150 - (totalXp % 150),
+                            company: profile.company,
+                            progress: progress,
+                            remainingHours: (profile.requiredHours - totalHours)
+                                .clamp(0, profile.requiredHours),
+                            currentWeek: currentWeekIndex + 1,
+                            totalWeeks: totalWeeks,
                           ),
                           const SizedBox(height: 14),
                           MascotBubble(
@@ -694,6 +630,345 @@ class _WindingPathNode extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _OjtHeroBanner extends StatelessWidget {
+  const _OjtHeroBanner({
+    required this.rank,
+    required this.level,
+    required this.levelProgress,
+    required this.xpToNextLevel,
+    required this.company,
+    required this.progress,
+    required this.remainingHours,
+    required this.currentWeek,
+    required this.totalWeeks,
+  });
+
+  final RankInfo rank;
+  final int level;
+  final double levelProgress;
+  final int xpToNextLevel;
+  final String company;
+  final double progress;
+  final double remainingHours;
+  final int currentWeek;
+  final int totalWeeks;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.primaryShadow,
+            offset: Offset(0, 5),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF6AE00E),
+                AppColors.primary,
+                Color(0xFF49B502),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: AppColors.primaryShadow,
+              width: 2.5,
+            ),
+          ),
+          child: Stack(
+            children: [
+              // Playful translucent background circles & rank watermark
+              Positioned(
+                top: -26,
+                right: -18,
+                child: Container(
+                  width: 112,
+                  height: 112,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.12),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: -30,
+                left: -20,
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.leafAccent.withValues(alpha: 0.22),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 10,
+                right: 12,
+                child: Transform.rotate(
+                  angle: 0.22,
+                  child: Icon(
+                    rank.icon,
+                    size: 62,
+                    color: Colors.white.withValues(alpha: 0.13),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 14,
+                right: 20,
+                child: Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 18,
+                  color: AppColors.amber.withValues(alpha: 0.9),
+                )
+                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .scale(
+                      begin: const Offset(0.85, 0.85),
+                      end: const Offset(1.18, 1.18),
+                      duration: 1400.ms,
+                    ),
+              ),
+
+              // Main content
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        // Chunky glowing OJT progress ring
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.16),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.28),
+                              width: 2,
+                            ),
+                          ),
+                          child: CircularPercentIndicator(
+                            radius: 40,
+                            lineWidth: 9,
+                            animation: true,
+                            animationDuration: 700,
+                            percent: progress,
+                            circularStrokeCap: CircularStrokeCap.round,
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.24),
+                            progressColor: AppColors.amber,
+                            center: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${(progress * 100).round()}%',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 18,
+                                    height: 1.0,
+                                  ),
+                                ),
+                                const SizedBox(height: 1),
+                                const Text(
+                                  'OJT',
+                                  style: TextStyle(
+                                    color: AppColors.primarySoft,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 10,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Golden chunky Rank & Level pill
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.amber,
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: AppColors.amberShadow,
+                                      offset: Offset(0, 2.5),
+                                      blurRadius: 0,
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      rank.icon,
+                                      size: 14,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      '${rank.name.toUpperCase()} • LVL $level',
+                                      style: const TextStyle(
+                                        color: AppColors.textPrimary,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 11,
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                company,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 19,
+                                  height: 1.15,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  _MiniHeroPill(
+                                    icon: Icons.hourglass_bottom_rounded,
+                                    label:
+                                        '${AppUtils.formatHours(remainingHours)} left',
+                                  ),
+                                  _MiniHeroPill(
+                                    icon: Icons.flag_rounded,
+                                    label: 'Wk $currentWeek/$totalWeeks',
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    // Mini XP level-up bar
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.bolt_rounded,
+                            color: AppColors.amber,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'LVL $level',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: LinearPercentIndicator(
+                              padding: EdgeInsets.zero,
+                              lineHeight: 9,
+                              percent: levelProgress.clamp(0.0, 1.0),
+                              barRadius: const Radius.circular(8),
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.22),
+                              progressColor: AppColors.amber,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${xpToNextLevel}XP to LVL ${level + 1}',
+                            style: const TextStyle(
+                              color: AppColors.primarySoft,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniHeroPill extends StatelessWidget {
+  const _MiniHeroPill({
+    required this.icon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: AppColors.primarySoft),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 11.5,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
