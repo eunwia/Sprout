@@ -1,24 +1,93 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sprout/core/constants.dart';
 import 'package:sprout/core/theme.dart';
+import 'package:sprout/core/utils.dart';
+import 'package:sprout/data/models/ojt_log.dart';
 import 'package:sprout/data/providers/sprout_providers.dart';
+import 'package:sprout/features/clock/clock_provider.dart';
 import 'package:sprout/features/journal/log_screen.dart';
 import 'package:sprout/features/onboarding/inty_tour_overlay.dart';
 import 'package:sprout/features/path/path_screen.dart';
 import 'package:sprout/features/profile/help_tips_screen.dart';
 import 'package:sprout/features/profile/profile_screen.dart';
 import 'package:sprout/features/requirements/requirements_screen.dart';
+import 'package:sprout/shared/confirm_dialog.dart';
+import 'package:uuid/uuid.dart';
 
 /// Main 4-tab bottom navigation shell: Path, Log, Requirements, Profile.
-class SproutShell extends ConsumerWidget {
+class SproutShell extends ConsumerStatefulWidget {
   const SproutShell({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SproutShell> createState() => _SproutShellState();
+}
+
+class _SproutShellState extends ConsumerState<SproutShell> {
+  bool _isExitDialogOpen = false;
+
+  Future<void> _handleExitWithActiveClock() async {
+    if (_isExitDialogOpen || !mounted) return;
+    _isExitDialogOpen = true;
+
+    try {
+      final session = ref.read(clockSessionProvider);
+      final rawHours = session.elapsed.inSeconds / 3600.0;
+      final loggedHours =
+          rawHours < 0.1 ? 0.5 : double.parse(rawHours.toStringAsFixed(2));
+      final xpEarned = (loggedHours * AppConstants.xpPerHourLogged)
+          .round()
+          .clamp(AppConstants.xpMinimumClockOut, 500);
+
+      final action = await showClockExitDialog(
+        context: context,
+        formattedElapsed: AppUtils.formatTimer(session.elapsed),
+        formattedHours: AppUtils.formatHours(loggedHours),
+        xpEarned: xpEarned,
+        isOnBreak: session.phase == ClockPhase.onBreak,
+      );
+
+      if (!mounted) return;
+
+      switch (action) {
+        case ClockExitAction.saveAndExit:
+          final finished = ref.read(clockSessionProvider.notifier).clockOut();
+          final now = DateTime.now();
+          final log = OjtLog(
+            id: const Uuid().v4(),
+            date: AppUtils.dateOnly(now),
+            hoursLogged: loggedHours,
+            tasksDone:
+                'Completed a ${AppUtils.formatHours(loggedHours)} timed OJT work session.',
+            whatILearned: '',
+            challenges: '',
+            xpEarned: xpEarned,
+            clockInTime: finished.startedAt ?? now,
+            clockOutTime: now,
+            isJournalEntry: false,
+          );
+          await ref.read(logsProvider.notifier).addLog(log);
+          await SystemNavigator.pop();
+        case ClockExitAction.discardAndExit:
+          ref.read(clockSessionProvider.notifier).clockOut();
+          await SystemNavigator.pop();
+        case ClockExitAction.cancel:
+          break;
+      }
+    } finally {
+      _isExitDialogOpen = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final currentIndex = ref.watch(navIndexProvider);
     final showTour =
         !ref.watch(profileProvider.select((p) => p.hasCompletedTour));
+    final isClockActive = ref.watch(
+      clockSessionProvider.select((s) => s.phase != ClockPhase.idle),
+    );
 
     final pages = <Widget>[
       PathScreen(
@@ -35,68 +104,76 @@ class SproutShell extends ConsumerWidget {
       const ProfileScreen(),
     ];
 
-    return Stack(
-      children: [
-        Scaffold(
-          body: IndexedStack(
-            index: currentIndex,
-            children: [
-              for (var i = 0; i < pages.length; i++)
-                TickerMode(
-                  enabled: currentIndex == i,
-                  child: pages[i],
-                ),
-            ],
-          ),
-          bottomNavigationBar: Container(
-            decoration: BoxDecoration(
-              color: context.cardSurface,
-              border: Border(
-                top: BorderSide(color: context.cardBorder, width: 2),
-              ),
+    return PopScope(
+      canPop: !isClockActive,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleExitWithActiveClock();
+      },
+      child: Stack(
+        children: [
+          Scaffold(
+            body: IndexedStack(
+              index: currentIndex,
+              children: [
+                for (var i = 0; i < pages.length; i++)
+                  TickerMode(
+                    enabled: currentIndex == i,
+                    child: pages[i],
+                  ),
+              ],
             ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                child: Row(
-                  children: [
-                    _NavItem(
-                      icon: Icons.route_rounded,
-                      label: 'Path',
-                      selected: currentIndex == 0,
-                      onTap: () => _selectTab(ref, 0),
-                    ),
-                    _NavItem(
-                      icon: Icons.timer_rounded,
-                      label: 'Log',
-                      selected: currentIndex == 1,
-                      onTap: () => _selectTab(ref, 1),
-                    ),
-                    _NavItem(
-                      icon: Icons.assignment_turned_in_rounded,
-                      label: 'Requirements',
-                      selected: currentIndex == 2,
-                      onTap: () => _selectTab(ref, 2),
-                    ),
-                    _NavItem(
-                      icon: Icons.badge_rounded,
-                      label: 'Profile',
-                      selected: currentIndex == 3,
-                      onTap: () => _selectTab(ref, 3),
-                    ),
-                  ],
+            bottomNavigationBar: Container(
+              decoration: BoxDecoration(
+                color: context.cardSurface,
+                border: Border(
+                  top: BorderSide(color: context.cardBorder, width: 2),
                 ),
               ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  child: Row(
+                    children: [
+                      _NavItem(
+                        icon: Icons.route_rounded,
+                        label: 'Path',
+                        selected: currentIndex == 0,
+                        onTap: () => _selectTab(0),
+                      ),
+                      _NavItem(
+                        icon: Icons.timer_rounded,
+                        label: 'Log',
+                        selected: currentIndex == 1,
+                        onTap: () => _selectTab(1),
+                      ),
+                      _NavItem(
+                        icon: Icons.assignment_turned_in_rounded,
+                        label: 'Requirements',
+                        selected: currentIndex == 2,
+                        onTap: () => _selectTab(2),
+                      ),
+                      _NavItem(
+                        icon: Icons.badge_rounded,
+                        label: 'Profile',
+                        selected: currentIndex == 3,
+                        onTap: () => _selectTab(3),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
-        if (showTour) const IntyTourOverlay(),
-      ],
+          if (showTour) const IntyTourOverlay(),
+        ],
+      ),
     );
   }
 
-  void _selectTab(WidgetRef ref, int index) {
+  void _selectTab(int index) {
     HapticFeedback.selectionClick();
     ref.read(navIndexProvider.notifier).setIndex(index);
   }
