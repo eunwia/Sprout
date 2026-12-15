@@ -118,4 +118,22 @@ class SproutRepository {
   Future<void> deleteCompany(String id) async {
     await _companiesBox.delete(id);
   }
+
+  // --- Active Clock Session ---
+
+  Map<String, dynamic>? loadActiveClockSession() {
+    final raw = _settingsBox.get('active_clock_session');
+    if (raw is Map) {
+      return Map<String, dynamic>.from(raw);
+    }
+    return null;
+  }
+
+  Future<void> saveActiveClockSession(Map<String, dynamic> data) async {
+    await _settingsBox.put('active_clock_session', data);
+  }
+
+  Future<void> clearActiveClockSession() async {
+    await _settingsBox.delete('active_clock_session');
+  }
 }

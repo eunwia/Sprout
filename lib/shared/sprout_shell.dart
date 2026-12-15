@@ -8,6 +8,7 @@ import 'package:sprout/data/models/ojt_log.dart';
 import 'package:sprout/data/providers/sprout_providers.dart';
 import 'package:sprout/features/clock/clock_provider.dart';
 import 'package:sprout/features/journal/log_screen.dart';
+import 'package:sprout/features/milestones/milestone_modal.dart';
 import 'package:sprout/features/onboarding/inty_tour_overlay.dart';
 import 'package:sprout/features/path/path_screen.dart';
 import 'package:sprout/features/profile/help_tips_screen.dart';
@@ -24,14 +25,130 @@ class SproutShell extends ConsumerStatefulWidget {
   ConsumerState<SproutShell> createState() => _SproutShellState();
 }
 
-class _SproutShellState extends ConsumerState<SproutShell> {
-  bool _isExitDialogOpen = false;
+class _SproutShellState extends ConsumerState<SproutShell>
+    with WidgetsBindingObserver {
+  bool _isClockDialogOpen = false;
+  bool _wasPausedWithActiveClock = false;
 
-  Future<void> _handleExitWithActiveClock() async {
-    if (_isExitDialogOpen || !mounted) return;
-    _isExitDialogOpen = true;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final session = ref.read(clockSessionProvider);
+      if (session.wasRestoredFromStorage && session.phase != ClockPhase.idle) {
+        ref.read(clockSessionProvider.notifier).acknowledgeRestored();
+        _showRecoveryPrompt();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final session = ref.read(clockSessionProvider);
+    if (state == AppLifecycleState.paused) {
+      _wasPausedWithActiveClock = session.phase != ClockPhase.idle;
+    } else if (state == AppLifecycleState.resumed) {
+      if (session.phase != ClockPhase.idle) {
+        ref.read(clockSessionProvider.notifier).syncElapsed();
+        if (_wasPausedWithActiveClock) {
+          _wasPausedWithActiveClock = false;
+          _showRecoveryPrompt();
+        }
+      } else {
+        _wasPausedWithActiveClock = false;
+      }
+    }
+  }
+
+  Future<({double hours, int xp})> _saveActiveClockSession() async {
+    final finished = ref.read(clockSessionProvider.notifier).clockOut();
+    final rawHours = finished.elapsed.inSeconds / 3600.0;
+    final loggedHours =
+        rawHours < 0.1 ? 0.5 : double.parse(rawHours.toStringAsFixed(2));
+    final xpEarned = (loggedHours * AppConstants.xpPerHourLogged)
+        .round()
+        .clamp(AppConstants.xpMinimumClockOut, 500);
+
+    final now = DateTime.now();
+    final log = OjtLog(
+      id: const Uuid().v4(),
+      date: AppUtils.dateOnly(now),
+      hoursLogged: loggedHours,
+      tasksDone:
+          'Completed a ${AppUtils.formatHours(loggedHours)} timed OJT work session.',
+      whatILearned: '',
+      challenges: '',
+      xpEarned: xpEarned,
+      clockInTime: finished.startedAt ?? now,
+      clockOutTime: now,
+      isJournalEntry: false,
+    );
+    await ref.read(logsProvider.notifier).addLog(log);
+    return (hours: loggedHours, xp: xpEarned);
+  }
+
+  Future<void> _showRecoveryPrompt() async {
+    if (_isClockDialogOpen || !mounted) return;
+    _isClockDialogOpen = true;
 
     try {
+      ref.read(clockSessionProvider.notifier).syncElapsed();
+      final session = ref.read(clockSessionProvider);
+      if (session.phase == ClockPhase.idle) return;
+
+      final rawHours = session.elapsed.inSeconds / 3600.0;
+      final loggedHours =
+          rawHours < 0.1 ? 0.5 : double.parse(rawHours.toStringAsFixed(2));
+      final xpEarned = (loggedHours * AppConstants.xpPerHourLogged)
+          .round()
+          .clamp(AppConstants.xpMinimumClockOut, 500);
+
+      final action = await showClockRecoveryDialog(
+        context: context,
+        formattedElapsed: AppUtils.formatTimer(session.elapsed),
+        formattedHours: AppUtils.formatHours(loggedHours),
+        xpEarned: xpEarned,
+        isOnBreak: session.phase == ClockPhase.onBreak,
+      );
+
+      if (!mounted) return;
+
+      switch (action) {
+        case ClockRecoveryAction.resume:
+          break;
+        case ClockRecoveryAction.saveSession:
+          final saved = await _saveActiveClockSession();
+          if (!mounted) return;
+          await showMilestoneModal(
+            context,
+            title: 'Shift Complete!',
+            subtitle:
+                'Great work today! You logged ${AppUtils.formatHours(saved.hours)} and kept your OJT momentum going.',
+            xpGained: saved.xp,
+            badgeLabel: 'Session Logged',
+          );
+        case ClockRecoveryAction.discard:
+          ref.read(clockSessionProvider.notifier).clockOut();
+      }
+    } finally {
+      _isClockDialogOpen = false;
+    }
+  }
+
+  Future<void> _handleExitWithActiveClock() async {
+    if (_isClockDialogOpen || !mounted) return;
+    _isClockDialogOpen = true;
+
+    try {
+      ref.read(clockSessionProvider.notifier).syncElapsed();
       final session = ref.read(clockSessionProvider);
       final rawHours = session.elapsed.inSeconds / 3600.0;
       final loggedHours =
@@ -52,22 +169,7 @@ class _SproutShellState extends ConsumerState<SproutShell> {
 
       switch (action) {
         case ClockExitAction.saveAndExit:
-          final finished = ref.read(clockSessionProvider.notifier).clockOut();
-          final now = DateTime.now();
-          final log = OjtLog(
-            id: const Uuid().v4(),
-            date: AppUtils.dateOnly(now),
-            hoursLogged: loggedHours,
-            tasksDone:
-                'Completed a ${AppUtils.formatHours(loggedHours)} timed OJT work session.',
-            whatILearned: '',
-            challenges: '',
-            xpEarned: xpEarned,
-            clockInTime: finished.startedAt ?? now,
-            clockOutTime: now,
-            isJournalEntry: false,
-          );
-          await ref.read(logsProvider.notifier).addLog(log);
+          await _saveActiveClockSession();
           await SystemNavigator.pop();
         case ClockExitAction.discardAndExit:
           ref.read(clockSessionProvider.notifier).clockOut();
@@ -76,7 +178,7 @@ class _SproutShellState extends ConsumerState<SproutShell> {
           break;
       }
     } finally {
-      _isExitDialogOpen = false;
+      _isClockDialogOpen = false;
     }
   }
 
