@@ -76,29 +76,28 @@ class _JournalSectionState extends ConsumerState<JournalSection> {
         .where((l) => AppUtils.isSameDay(l.date, _selectedDate))
         .toList();
 
-    return Stack(
-      children: [
-        SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. Inty mascot bubble
-              MascotBubble(
-                assetPath: AppAssets.intyTakingNotes,
-                title: 'Daily OJT Journal',
-                message:
-                    'Jot down what you worked on for ${AppUtils.formatWeekdayDate(_selectedDate)} to earn +${AppConstants.xpPerJournalEntry} bonus XP!',
-              ),
-              const SizedBox(height: 16),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 1. Inty mascot bubble
+          MascotBubble(
+            assetPath: AppAssets.intyTakingNotes,
+            title: 'Daily OJT Journal',
+            message:
+                'Jot down what you worked on for ${AppUtils.formatWeekdayDate(_selectedDate)} to earn +${AppConstants.xpPerJournalEntry} bonus XP!',
+          ),
+          const SizedBox(height: 16),
 
-              // 2. Expandable cute calendar container
-              CuteJournalCalendar(
-                selectedDate: _selectedDate,
-                loggedDays: loggedDays,
-                onDateSelected: (day) => setState(() => _selectedDate = day),
-              ),
-              const SizedBox(height: 20),
+          // 2. Expandable cute calendar container + Add Entry button
+          CuteJournalCalendar(
+            selectedDate: _selectedDate,
+            loggedDays: loggedDays,
+            onDateSelected: (day) => setState(() => _selectedDate = day),
+            onAddEntry: _openNewEntrySheet,
+          ),
+          const SizedBox(height: 20),
 
               // 3. Entries on the selected date
               Text(
@@ -127,7 +126,7 @@ class _JournalSectionState extends ConsumerState<JournalSection> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'No logs for this date. Tap the + Add Entry button below to record an entry.',
+                              'No logs for this date. Tap the + button above to record an entry.',
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],
@@ -218,48 +217,7 @@ class _JournalSectionState extends ConsumerState<JournalSection> {
                 ),
             ],
           ),
-        ),
-
-        // Floating chunky Add Entry button
-        Positioned(
-          right: 16,
-          bottom: 16,
-          child: GestureDetector(
-            onTap: _openNewEntrySheet,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.primaryShadow, width: 2),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.primaryShadow,
-                    offset: Offset(0, 4),
-                    blurRadius: 0,
-                  ),
-                ],
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.add_rounded, color: Colors.white, size: 22),
-                  SizedBox(width: 6),
-                  Text(
-                    'Add Entry',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+        );
   }
 }
 

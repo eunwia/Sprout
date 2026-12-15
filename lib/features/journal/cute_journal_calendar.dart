@@ -14,11 +14,13 @@ class CuteJournalCalendar extends StatefulWidget {
     required this.selectedDate,
     required this.loggedDays,
     required this.onDateSelected,
+    this.onAddEntry,
   });
 
   final DateTime selectedDate;
   final Set<DateTime> loggedDays;
   final ValueChanged<DateTime> onDateSelected;
+  final VoidCallback? onAddEntry;
 
   @override
   State<CuteJournalCalendar> createState() => _CuteJournalCalendarState();
@@ -137,56 +139,93 @@ class _CuteJournalCalendarState extends State<CuteJournalCalendar> {
               const SizedBox(width: 8),
             ],
             // Cute chunky calendar icon button (expand / minimize)
-            GestureDetector(
-              onTap: _toggleExpanded,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(
-                  color: _isExpanded ? AppColors.primary : context.cardSurface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: _isExpanded
-                        ? AppColors.primaryShadow
-                        : context.cardBorder,
-                    width: 2,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
+            Tooltip(
+              message: _isExpanded ? 'Minimize calendar' : 'Expand calendar',
+              child: GestureDetector(
+                onTap: _toggleExpanded,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: _isExpanded ? AppColors.primary : context.cardSurface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
                       color: _isExpanded
                           ? AppColors.primaryShadow
-                          : (context.isDark
-                              ? Colors.black.withValues(alpha: 0.25)
-                              : AppColors.borderDark),
-                      offset: const Offset(0, 2.5),
-                      blurRadius: 0,
+                          : context.cardBorder,
+                      width: 2,
                     ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.calendar_month_rounded,
-                      size: 18,
-                      color: _isExpanded ? Colors.white : AppColors.primary,
-                    ),
-                    const SizedBox(width: 4),
-                    AnimatedRotation(
-                      turns: _isExpanded ? 0.5 : 0.0,
-                      duration: const Duration(milliseconds: 200),
-                      child: Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 18,
-                        color:
-                            _isExpanded ? Colors.white : context.mutedText,
+                    boxShadow: [
+                      BoxShadow(
+                        color: _isExpanded
+                            ? AppColors.primaryShadow
+                            : (context.isDark
+                                ? Colors.black.withValues(alpha: 0.25)
+                                : AppColors.borderDark),
+                        offset: const Offset(0, 2.5),
+                        blurRadius: 0,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.calendar_month_rounded,
+                        size: 18,
+                        color: _isExpanded ? Colors.white : AppColors.primary,
+                      ),
+                      const SizedBox(width: 4),
+                      AnimatedRotation(
+                        turns: _isExpanded ? 0.5 : 0.0,
+                        duration: const Duration(milliseconds: 200),
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 18,
+                          color:
+                              _isExpanded ? Colors.white : context.mutedText,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
+            if (widget.onAddEntry != null) ...[
+              const SizedBox(width: 8),
+              // Chunky Add Entry button right next to the calendar icon
+              Tooltip(
+                message: 'Add Entry',
+                child: GestureDetector(
+                  onTap: widget.onAddEntry,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.primaryShadow,
+                        width: 2,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.primaryShadow,
+                          offset: Offset(0, 2.5),
+                          blurRadius: 0,
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.add_rounded,
+                      size: 18,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
         const SizedBox(height: 12),
