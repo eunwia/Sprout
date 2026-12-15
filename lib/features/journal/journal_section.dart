@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +7,7 @@ import 'package:sprout/core/theme.dart';
 import 'package:sprout/core/utils.dart';
 import 'package:sprout/data/models/ojt_log.dart';
 import 'package:sprout/data/providers/sprout_providers.dart';
+import 'package:sprout/features/journal/cute_journal_calendar.dart';
 import 'package:sprout/features/milestones/milestone_modal.dart';
 import 'package:sprout/shared/chunky_button.dart';
 import 'package:sprout/shared/chunky_card.dart';
@@ -100,11 +100,6 @@ class _JournalSectionState extends ConsumerState<JournalSection> {
   @override
   Widget build(BuildContext context) {
     final allLogs = ref.watch(logsProvider);
-    final today = AppUtils.dateOnly(DateTime.now());
-    final recentDays = List.generate(
-      14,
-      (i) => today.subtract(Duration(days: 13 - i)),
-    );
     final loggedDays = allLogs.map((l) => AppUtils.dateOnly(l.date)).toSet();
     final selectedDayLogs = allLogs
         .where((l) => AppUtils.isSameDay(l.date, _selectedDate))
@@ -123,87 +118,11 @@ class _JournalSectionState extends ConsumerState<JournalSection> {
           ),
           const SizedBox(height: 16),
 
-          // Calendar strip of past 14 days
-          SizedBox(
-            height: 78,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              reverse: true,
-              itemCount: recentDays.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                // reverse: true means index 0 is today (rightmost visually)
-                final day = recentDays[recentDays.length - 1 - index];
-                final isSelected = AppUtils.isSameDay(day, _selectedDate);
-                final hasLog = loggedDays.contains(day);
-                final isToday = AppUtils.isSameDay(day, today);
-
-                return GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedDate = day);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    width: 56,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.primary
-                          : (hasLog
-                              ? (context.isDark
-                                  ? AppColors.primary.withValues(alpha: 0.16)
-                                  : AppColors.primarySoft)
-                              : context.cardSurface),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isSelected
-                            ? AppColors.primaryShadow
-                            : (hasLog ? AppColors.primary : context.cardBorder),
-                        width: 2,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          isToday ? 'TODAY' : DateFormat('EEE').format(day).toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                            color: isSelected
-                                ? Colors.white
-                                : context.mutedText,
-                          ),
-                        ),
-                        Text(
-                          '${day.day}',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                            color: isSelected
-                                ? Colors.white
-                                : Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: hasLog
-                                ? (isSelected
-                                    ? AppColors.amber
-                                    : AppColors.primary)
-                                : Colors.transparent,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
+          // Expandable cute calendar (defaults to 14-day horizontal strip)
+          CuteJournalCalendar(
+            selectedDate: _selectedDate,
+            loggedDays: loggedDays,
+            onDateSelected: (day) => setState(() => _selectedDate = day),
           ),
 
           const SizedBox(height: 18),
